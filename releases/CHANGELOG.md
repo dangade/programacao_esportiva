@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r008 — 2026-12-05 16:24
+- **Arquivo:** `Programação Esportiva-v1.0.0-r008.apk`
+- **SHA-256:** `8a48fc330b36363d2d984bf68689754e7151319e9c4112fd9cc4f866c30f8d14`
+- **Mudanças:**
+  - Adicionados escudos oficiais de clubes brasileiros da Série D (ASA, América-RN, Anápolis, Boavista, Botafogo-PB, Ceilândia, Cianorte, Confiança, Itabaiana, Juazeirense, Madureira, Manaus, Nacional-AM, Nova Iguaçu, São Luiz-RS, Uberlândia); Corrigida busca de miniaturas de fotos de atletas individuais (ex: Roger Federer e João Fonseca) usando Wikipedia REST summary com desambiguação esportiva
+
 ## v1.0.0-r007 — 2026-12-05 15:33
 - **Arquivo:** `Programação Esportiva-v1.0.0-r007.apk`
 - **SHA-256:** `337e07c8fb98949b5ab525caf1d24d1e1d9a956f62ad0bd913c1e97a1dc17c53`

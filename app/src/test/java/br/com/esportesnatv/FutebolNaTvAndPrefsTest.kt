@@ -115,6 +115,9 @@ class FutebolNaTvAndPrefsTest {
         assertEquals("https://a.espncdn.com/i/teamlogos/nba/500/det.png", BrazilianClubFlags.logoUrlFor("Detr. Pistons"))
         assertEquals("https://a.espncdn.com/i/teamlogos/nhl/500/nyr.png", BrazilianClubFlags.logoUrlFor("NY Rangers"))
         assertEquals("https://a.espncdn.com/i/teamlogos/nhl/500/col.png", BrazilianClubFlags.logoUrlFor("Colorado Avalanche"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/7634.png", BrazilianClubFlags.logoUrlFor("América-RN"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/6196.png", BrazilianClubFlags.logoUrlFor("ASA"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/6219.png", BrazilianClubFlags.logoUrlFor("Ceilândia"))
         assertNotNull(BrazilianClubFlags.logoUrlFor("Franca"))
         assertNotNull(BrazilianClubFlags.logoUrlFor("Barueri (F)"))
     }
