@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Esportes na TV</string>
+    <string name="notification_channel_name">Alertas de Programação Esportiva</string>
+    <string name="notification_channel_description">Lembretes antes do início de jogos e eventos esportivos na TV e YouTube</string>
+</resources>

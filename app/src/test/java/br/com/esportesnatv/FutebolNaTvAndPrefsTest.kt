@@ -1,0 +1,176 @@
+package br.com.esportesnatv
+
+import br.com.esportesnatv.data.local.UserPreferences
+import br.com.esportesnatv.data.remote.AthletePhotoDataSource
+import br.com.esportesnatv.data.remote.FutebolNaTvParser
+import br.com.esportesnatv.data.remote.ScoreMatcher
+import br.com.esportesnatv.domain.model.BrazilianClubFlags
+import br.com.esportesnatv.domain.model.BroadcastChannel
+import br.com.esportesnatv.domain.model.BroadcastType
+import br.com.esportesnatv.domain.model.ChannelClassifier
+import br.com.esportesnatv.domain.model.NationalTeamFlags
+import br.com.esportesnatv.domain.model.SportCategory
+import br.com.esportesnatv.domain.model.SportEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FutebolNaTvAndPrefsTest {
+
+    @Test
+    fun `parses finished scores, team crests and women flag from FutebolnaTV HTML`() {
+        val sampleHtml = """
+            <html><body>
+            <article class="match" data-status="final">
+              <div class="m-head"><p><b>Campeonato Inglês</b> - Rodada 14</p></div>
+              <div class="m-body">
+                <div class="m-time"><strong>FIM</strong></div>
+                <div class="m-teams">
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/upload/teams/chelsea.png" class="m-crest"><span class="m-name">Chelsea</span><span class="m-score">3</span></div>
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/upload/teams/liverpool.png" class="m-crest"><span class="m-name">Liverpool</span><span class="m-score">0</span></div>
+                </div>
+              </div>
+            </article>
+            <article class="match" data-status="final">
+              <div class="m-head"><p><b>Amistoso Feminino</b></p></div>
+              <div class="m-body">
+                <div class="m-time"><strong>FIM</strong></div>
+                <div class="m-teams">
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/upload/teams/jp.png" class="m-crest"><span class="m-name">Japão (F)</span><span class="m-score">4</span></div>
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/upload/teams/br.png" class="m-crest"><span class="m-name">Brasil (F)</span><span class="m-score">3</span></div>
+                </div>
+              </div>
+            </article>
+            </body></html>
+        """.trimIndent()
+
+        val parsed = FutebolNaTvParser.parseHtml(sampleHtml)
+        assertEquals(2, parsed.size)
+        assertEquals("3", parsed[0].homeScore)
+        assertEquals("0", parsed[0].awayScore)
+        assertEquals("https://static.futebolnatv.com.br/upload/teams/chelsea.png", parsed[0].homeLogoUrl)
+        assertFalse(parsed[0].isWomen)
+
+        assertEquals("4", parsed[1].homeScore)
+        assertEquals("3", parsed[1].awayScore)
+        assertTrue(parsed[1].isWomen)
+
+        val baseEvents = listOf(
+            SportEvent(
+                id = "1",
+                dateIso = "2026-12-05",
+                startEpochMillis = 1000L,
+                timeDisplay = "09:30",
+                sport = SportCategory.FUTEBOL,
+                competition = "Premier League",
+                title = "Chelsea x Liverpool",
+                homeTeam = "Chelsea",
+                awayTeam = "Liverpool",
+                channels = listOf(BroadcastChannel("ESPN", BroadcastType.TV_FECHADA))
+            ),
+            SportEvent(
+                id = "2",
+                dateIso = "2026-12-05",
+                startEpochMillis = 500L,
+                timeDisplay = "03:00",
+                sport = SportCategory.FUTEBOL,
+                competition = "Amistoso",
+                title = "Japão x Brasil",
+                homeTeam = "Japão",
+                awayTeam = "Brasil",
+                channels = listOf(BroadcastChannel("Globo", BroadcastType.TV_ABERTA))
+            )
+        )
+
+        val enriched = ScoreMatcher.applyScores(baseEvents, parsed)
+        assertEquals("3", enriched[0].homeScore)
+        assertEquals("0", enriched[0].awayScore)
+        assertEquals("https://static.futebolnatv.com.br/upload/teams/chelsea.png", enriched[0].homeLogoUrl)
+
+        assertEquals("4", enriched[1].homeScore)
+        assertEquals("3", enriched[1].awayScore)
+        assertTrue(enriched[1].isWomen)
+        assertEquals("Futebol Feminino", enriched[1].sportDisplayName())
+    }
+
+    @Test
+    fun `resolves national team flags even with women or youth suffixes`() {
+        assertEquals("🇧🇷", NationalTeamFlags.flagFor("Brasil"))
+        assertEquals("🇧🇷", NationalTeamFlags.flagFor("Brasil (F)"))
+        assertEquals("🇯🇵", NationalTeamFlags.flagFor("Japão"))
+        assertEquals("🏴󠁧󠁢󠁥󠁮󠁧󠁿", NationalTeamFlags.flagFor("Inglaterra"))
+        assertEquals(null, NationalTeamFlags.flagFor("Chelsea"))
+    }
+
+    @Test
+    fun `resolves real PNG crest URLs for Brazilian clubs (including women teams), NBA and NHL`() {
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/819.png", BrazilianClubFlags.logoUrlFor("Flamengo"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/874.png", BrazilianClubFlags.logoUrlFor("Corinthians Feminino"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/1936.png", BrazilianClubFlags.logoUrlFor("Inter s20 F"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/3454.png", BrazilianClubFlags.logoUrlFor("Vasco s20 F"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/soccer/500/3445.png", BrazilianClubFlags.logoUrlFor("Fluminense (F)"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/nba/500/bos.png", BrazilianClubFlags.logoUrlFor("Boston Celtics"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/nba/500/det.png", BrazilianClubFlags.logoUrlFor("Detr. Pistons"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/nhl/500/nyr.png", BrazilianClubFlags.logoUrlFor("NY Rangers"))
+        assertEquals("https://a.espncdn.com/i/teamlogos/nhl/500/col.png", BrazilianClubFlags.logoUrlFor("Colorado Avalanche"))
+        assertNotNull(BrazilianClubFlags.logoUrlFor("Franca"))
+        assertNotNull(BrazilianClubFlags.logoUrlFor("Barueri (F)"))
+    }
+
+    @Test
+    fun `separates Disney+ standard from Disney+ Premium and extracts Wikipedia athlete thumbnail`() {
+        val standard = ChannelClassifier.classify("Disney+")
+        val premium = ChannelClassifier.classify("Disney+ Premium")
+        assertEquals("Disney+", standard.name)
+        assertEquals("Disney+ Premium", premium.name)
+
+        val prefsOnlyStandard = UserPreferences(
+            enableStreaming = true,
+            enabledStreamingChannels = setOf("disney+")
+        )
+        assertTrue(prefsOnlyStandard.isChannelEnabled(standard))
+        assertFalse(prefsOnlyStandard.isChannelEnabled(premium))
+
+        val wikiJson = """
+            {
+              "query": {
+                "pages": {
+                  "1234": {
+                    "title": "Roger Federer",
+                    "thumbnail": { "source": "https://upload.wikimedia.org/federer.jpg" }
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        assertEquals(
+            "https://upload.wikimedia.org/federer.jpg",
+            AthletePhotoDataSource.extractThumbnailUrl(wikiJson)
+        )
+    }
+
+    @Test
+    fun `granular channel preferences filter TV Aberta, YouTube, TV Fechada and Streaming`() {
+        val prefs = UserPreferences(
+            enableTvAberta = true,
+            disabledTvAbertaChannels = setOf("band"),
+            enableYouTube = true,
+            disabledYouTubeChannels = setOf("canal goat"),
+            enableTvFechada = true,
+            disabledTvFechadaChannels = setOf("premiere"),
+            enableStreaming = true,
+            enabledStreamingChannels = setOf("disney+ premium")
+        )
+
+        assertTrue(prefs.isChannelEnabled(BroadcastChannel("Globo", BroadcastType.TV_ABERTA)))
+        assertFalse(prefs.isChannelEnabled(BroadcastChannel("Band", BroadcastType.TV_ABERTA)))
+        assertTrue(prefs.isChannelEnabled(BroadcastChannel("CazéTV", BroadcastType.YOUTUBE)))
+        assertFalse(prefs.isChannelEnabled(BroadcastChannel("Canal GOAT", BroadcastType.YOUTUBE)))
+        assertTrue(prefs.isChannelEnabled(BroadcastChannel("SporTV 3", BroadcastType.TV_FECHADA)))
+        assertFalse(prefs.isChannelEnabled(BroadcastChannel("Premiere", BroadcastType.TV_FECHADA)))
+        assertTrue(prefs.isChannelEnabled(BroadcastChannel("Disney+ Premium", BroadcastType.STREAMING)))
+        assertFalse(prefs.isChannelEnabled(BroadcastChannel("Prime Video", BroadcastType.STREAMING)))
+    }
+}
