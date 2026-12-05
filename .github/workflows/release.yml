@@ -1,0 +1,49 @@
+name: Publicar Release no GitHub
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Extrair notas da versão no CHANGELOG.md
+        id: notes
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          python3 - "$TAG" <<'PY' > release_notes.md
+          import sys, re
+          tag = sys.argv[1]
+          with open("releases/CHANGELOG.md", encoding="utf-8") as f:
+              text = f.read()
+          m = re.search(rf"^##\s+{re.escape(tag)}\b.*?(?=^##\s+|\Z)", text, re.M | re.S)
+          if m:
+              print(m.group(0).strip())
+          else:
+              print(f"Release {tag} do aplicativo Esportes na TV.")
+          PY
+
+      - name: Criar GitHub Release com APK anexado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ASSETS=()
+          if [ -f "releases/Programação Esportiva-${TAG}.apk" ]; then
+            ASSETS+=("releases/Programação Esportiva-${TAG}.apk")
+          fi
+          if [ -f "Programação Esportiva.apk" ]; then
+            ASSETS+=("Programação Esportiva.apk")
+          fi
+          gh release create "$TAG" "${ASSETS[@]}" \
+            --title "Esportes na TV $TAG" \
+            --notes-file release_notes.md
