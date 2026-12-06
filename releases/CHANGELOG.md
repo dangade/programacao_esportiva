@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r016 — 2026-12-06 11:10
+- **Arquivo:** `Programação Esportiva-v1.0.0-r016.apk`
+- **SHA-256:** `aade981f146f964c54f5d171cd1b7acf031c8f20de49d1b8887aeb6fd96ec337`
+- **Mudanças:**
+  - Adicionada secao Sobre e Aviso Legal (Sobre, Termos de Uso e Privacidade, e Contato/Suporte com atalho para progesportiva.com) na aba Alertas e Preferencias
+
 ## v1.0.0-r015 — 2026-12-05 23:07
 - **Arquivo:** `Programação Esportiva-v1.0.0-r015.apk`
 - **SHA-256:** `56a20bf687ae135d78c41c18d3744ccb159e8c399d019e4c536cfd6f6071a6df`

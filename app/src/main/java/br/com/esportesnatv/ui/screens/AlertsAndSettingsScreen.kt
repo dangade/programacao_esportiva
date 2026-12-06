@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import br.com.esportesnatv.data.local.BroadcastFilterMode
 import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.notifications.NotificationHelper
+import br.com.esportesnatv.ui.components.AboutAndLegalSectionCard
 import br.com.esportesnatv.ui.theme.LocalEsportesColors
 import br.com.esportesnatv.ui.viewmodel.ScheduleUiState
 
@@ -252,6 +253,12 @@ fun AlertsAndSettingsScreen(
                     }
                 }
             }
+        }
+
+        // Sobre, Termos de Uso e Privacidade, e Contato
+        item {
+            Spacer(Modifier.height(6.dp))
+            AboutAndLegalSectionCard()
         }
     }
 }
