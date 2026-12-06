@@ -1,8 +1,6 @@
 package br.com.esportesnatv.data.repository
 
 import br.com.esportesnatv.data.local.AppDatabase
-import br.com.esportesnatv.data.local.FavoriteItemEntity
-import br.com.esportesnatv.data.local.FavoriteType
 import br.com.esportesnatv.data.local.PinnedGroupEntity
 import br.com.esportesnatv.data.local.ScheduledAlertEntity
 import br.com.esportesnatv.data.local.SportEventEntity
@@ -43,7 +41,6 @@ class ScheduleRepository(
 ) {
     private val eventDao = database.sportEventDao()
     private val alertDao = database.scheduledAlertDao()
-    private val favoriteDao = database.favoriteDao()
     private val pinnedDao = database.pinnedGroupDao()
     private val zone = ZoneId.of("America/Sao_Paulo")
     private val isoFmt = DateTimeFormatter.ISO_LOCAL_DATE
@@ -61,8 +58,6 @@ class ScheduleRepository(
     }
 
     fun observeAlerts(): Flow<List<ScheduledAlertEntity>> = alertDao.observeAllAlerts()
-
-    fun observeFavorites(): Flow<List<FavoriteItemEntity>> = favoriteDao.observeAll()
 
     fun observePinnedGroups(): Flow<Set<String>> {
         return pinnedDao.observeAll().map { list -> list.map { it.groupKey }.toSet() }
@@ -254,28 +249,6 @@ class ScheduleRepository(
         }
     }
 
-    suspend fun toggleFavorite(
-        key: String,
-        type: FavoriteType,
-        displayName: String
-    ): Boolean {
-        val current = favoriteDao.getAll().firstOrNull { it.key == key }
-        return if (current != null) {
-            favoriteDao.deleteByKey(key)
-            false
-        } else {
-            favoriteDao.upsert(
-                FavoriteItemEntity(
-                    key = key,
-                    type = type.name,
-                    displayName = displayName,
-                    autoNotify = true
-                )
-            )
-            true
-        }
-    }
-
     suspend fun setGroupPinned(groupKey: String, displayName: String, pinned: Boolean) {
         if (pinned) {
             pinnedDao.insert(
@@ -287,31 +260,6 @@ class ScheduleRepository(
             )
         } else {
             pinnedDao.delete(groupKey)
-        }
-    }
-
-    suspend fun autoScheduleForFavorites(dateIso: String, defaultLeadMinutes: Int) {
-        val favorites = favoriteDao.getAll()
-        if (favorites.isEmpty()) return
-        val events = eventDao.getEventsForDate(dateIso).map { it.toDomain() }
-        val now = System.currentTimeMillis()
-
-        for (event in events) {
-            if (event.startEpochMillis <= now) continue
-            val existing = alertDao.getAlertByEventId(event.id)
-            if (existing != null) continue
-
-            val matches = favorites.any { fav ->
-                when (fav.favoriteType) {
-                    FavoriteType.SPORT -> fav.key == "sport:${event.sport.name}"
-                    FavoriteType.COMPETITION -> fav.displayName.equals(event.competition, ignoreCase = true)
-                    FavoriteType.TEAM -> event.title.contains(fav.displayName, ignoreCase = true)
-                    FavoriteType.CHANNEL -> event.channels.any { it.name.equals(fav.displayName, ignoreCase = true) }
-                }
-            }
-            if (matches) {
-                scheduleAlert(event, defaultLeadMinutes)
-            }
         }
     }
 
@@ -336,13 +284,5 @@ class ScheduleRepository(
                 }
             }
         }
-    }
-
-    companion object {
-        fun sportFavoriteKey(sport: SportCategory): String = "sport:${sport.name}"
-        fun competitionFavoriteKey(competition: String): String =
-            "comp:${competition.trim().lowercase()}"
-        fun teamFavoriteKey(team: String): String = "team:${team.trim().lowercase()}"
-        fun channelFavoriteKey(channel: String): String = "chan:${channel.trim().lowercase()}"
     }
 }

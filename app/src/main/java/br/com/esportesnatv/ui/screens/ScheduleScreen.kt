@@ -81,7 +81,6 @@ fun ScheduleScreen(
     state: ScheduleUiState,
     onSelectDateTab: (String) -> Unit,
     onSelectSport: (SportCategory?) -> Unit,
-    onToggleOnlyFollowing: () -> Unit,
     onClearChannelFilter: () -> Unit,
     onSelectBroadcastFilter: (BroadcastFilterMode) -> Unit,
     onSetSearchOpen: (Boolean) -> Unit,
@@ -398,13 +397,11 @@ fun ScheduleScreen(
             if (isEmpty && !state.isLoading) {
                 EmptyScheduleState(
                     hasFilter = state.selectedSport != null ||
-                        state.onlyFollowing ||
                         state.selectedChannelFilter != null ||
                         state.searchQuery.isNotBlank() ||
                         state.selectedDateTabId == "live",
                     onClearFilters = {
                         onSelectSport(null)
-                        if (state.onlyFollowing) onToggleOnlyFollowing()
                         onClearChannelFilter()
                         onSearchQueryChange("")
                         if (state.selectedDateTabId == "live") onSelectDateTab("today")

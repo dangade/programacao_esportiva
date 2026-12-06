@@ -64,21 +64,6 @@ interface ScheduledAlertDao {
 }
 
 @Dao
-interface FavoriteDao {
-    @Query("SELECT * FROM favorites ORDER BY displayName ASC")
-    fun observeAll(): Flow<List<FavoriteItemEntity>>
-
-    @Query("SELECT * FROM favorites")
-    suspend fun getAll(): List<FavoriteItemEntity>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(item: FavoriteItemEntity)
-
-    @Query("DELETE FROM favorites WHERE key = :key")
-    suspend fun deleteByKey(key: String)
-}
-
-@Dao
 interface PinnedGroupDao {
     @Query("SELECT * FROM pinned_groups ORDER BY createdAtMillis ASC")
     fun observeAll(): Flow<List<PinnedGroupEntity>>

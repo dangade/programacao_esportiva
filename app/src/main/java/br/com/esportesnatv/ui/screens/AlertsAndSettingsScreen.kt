@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -47,14 +46,13 @@ import br.com.esportesnatv.ui.viewmodel.ScheduleUiState
 fun AlertsAndSettingsScreen(
     state: ScheduleUiState,
     onCancelAlert: (String) -> Unit,
-    onRemoveFavorite: (String, String) -> Unit,
     onSelectDefaultLeadMinutes: (Int) -> Unit,
     onSelectBroadcastFilter: (BroadcastFilterMode) -> Unit,
     onRequestNotificationPermissionAndTest: () -> Unit
 ) {
     val colors = LocalEsportesColors.current
     val context = LocalContext.current
-    val leadOptions = listOf(0, 5, 10, 15, 30, 60)
+    val leadOptions = listOf(0, 5, 15, 30, 60)
 
     LazyColumn(
         modifier = Modifier
@@ -249,75 +247,6 @@ fun AlertsAndSettingsScreen(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = "Remover alerta",
                                 tint = colors.liveRed
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Favoritos seguidos
-        item {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Esportes e Competições Seguidos (${state.favorites.size})",
-                color = colors.textPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-
-        if (state.favorites.isEmpty()) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.line),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Nenhum favorito salvo. Use a aba Esportes para seguir modalidades e filtrar rapidamente.",
-                        color = colors.textMuted,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
-            }
-        } else {
-            items(state.favorites, key = { it.key }) { fav ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.surface,
-                    border = BorderStroke(1.dp, colors.line),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            tint = colors.accentLime,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(
-                            text = fav.displayName,
-                            color = colors.textPrimary,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(
-                            onClick = { onRemoveFavorite(fav.key, fav.displayName) },
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Remover",
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

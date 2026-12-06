@@ -35,7 +35,6 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val defaultLeadMinutes: Int = 15,
     val broadcastFilterMode: BroadcastFilterMode = BroadcastFilterMode.CUSTOM_CHANNELS,
-    val autoNotifyFavorites: Boolean = true,
     val sortByTime: Boolean = true,
     val enableTvAberta: Boolean = true,
     val disabledTvAbertaChannels: Set<String> = emptySet(),
@@ -88,7 +87,6 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEFAULT_LEAD_MINUTES = intPreferencesKey("default_lead_minutes")
         val BROADCAST_FILTER = stringPreferencesKey("broadcast_filter")
-        val AUTO_NOTIFY_FAVORITES = booleanPreferencesKey("auto_notify_favorites")
         val SORT_BY_TIME = booleanPreferencesKey("sort_by_time")
         val ENABLE_TV_ABERTA = booleanPreferencesKey("enable_tv_aberta")
         val DISABLED_TV_ABERTA = stringSetPreferencesKey("disabled_tv_aberta")
@@ -110,11 +108,11 @@ class UserPreferencesRepository(private val context: Context) {
             runCatching { BroadcastFilterMode.valueOf(name) }.getOrNull()
         } ?: BroadcastFilterMode.CUSTOM_CHANNELS
 
+        val rawLead = prefs[Keys.DEFAULT_LEAD_MINUTES] ?: 15
         UserPreferences(
             themeMode = theme,
-            defaultLeadMinutes = prefs[Keys.DEFAULT_LEAD_MINUTES] ?: 15,
+            defaultLeadMinutes = if (rawLead == 10) 15 else rawLead,
             broadcastFilterMode = filter,
-            autoNotifyFavorites = prefs[Keys.AUTO_NOTIFY_FAVORITES] ?: true,
             sortByTime = prefs[Keys.SORT_BY_TIME] ?: true,
             enableTvAberta = prefs[Keys.ENABLE_TV_ABERTA] ?: true,
             disabledTvAbertaChannels = prefs[Keys.DISABLED_TV_ABERTA] ?: emptySet(),

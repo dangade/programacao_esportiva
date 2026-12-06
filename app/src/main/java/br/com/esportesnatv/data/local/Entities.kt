@@ -115,24 +115,6 @@ data class ScheduledAlertEntity(
     val isFired: Boolean = false
 )
 
-enum class FavoriteType {
-    SPORT,
-    COMPETITION,
-    TEAM,
-    CHANNEL
-}
-
-@Entity(tableName = "favorites")
-data class FavoriteItemEntity(
-    @PrimaryKey val key: String,
-    val type: String,
-    val displayName: String,
-    val autoNotify: Boolean = false
-) {
-    val favoriteType: FavoriteType
-        get() = runCatching { FavoriteType.valueOf(type) }.getOrDefault(FavoriteType.SPORT)
-}
-
 @Entity(tableName = "pinned_groups")
 data class PinnedGroupEntity(
     @PrimaryKey val groupKey: String,

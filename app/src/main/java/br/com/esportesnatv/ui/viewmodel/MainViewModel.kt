@@ -5,12 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.esportesnatv.EsportesNaTvApp
 import br.com.esportesnatv.data.local.BroadcastFilterMode
-import br.com.esportesnatv.data.local.FavoriteItemEntity
-import br.com.esportesnatv.data.local.FavoriteType
 import br.com.esportesnatv.data.local.ScheduledAlertEntity
 import br.com.esportesnatv.data.local.ThemeMode
 import br.com.esportesnatv.data.local.UserPreferences
-import br.com.esportesnatv.data.repository.ScheduleRepository
 import br.com.esportesnatv.domain.model.BroadcastType
 import br.com.esportesnatv.domain.model.EventStatus
 import br.com.esportesnatv.domain.model.SocialAgendaPost
@@ -73,7 +70,6 @@ data class ScheduleUiState(
     val dateTabs: List<DateTabOption> = emptyList(),
     val selectedDateTabId: String = "today",
     val selectedSport: SportCategory? = null,
-    val onlyFollowing: Boolean = false,
     val selectedChannelFilter: String? = null,
     val searchQuery: String = "",
     val isSearchOpen: Boolean = false,
@@ -93,7 +89,6 @@ data class ScheduleUiState(
     val todayChannels: List<ChannelSummary> = emptyList(),
     val alertEventIds: Set<String> = emptySet(),
     val alerts: List<ScheduledAlertEntity> = emptyList(),
-    val favorites: List<FavoriteItemEntity> = emptyList(),
     val pinnedGroups: Set<String> = emptySet(),
     val preferences: UserPreferences = UserPreferences(),
     val socialPosts: List<SocialAgendaPost> = emptyList(),
@@ -119,7 +114,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val selectedTabId = MutableStateFlow("today")
     private val selectedSport = MutableStateFlow<SportCategory?>(null)
-    private val onlyFollowing = MutableStateFlow(false)
     private val selectedChannelFilter = MutableStateFlow<String?>(null)
     private val searchQuery = MutableStateFlow("")
     private val isSearchOpen = MutableStateFlow(false)
@@ -151,11 +145,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val filterBundle = combine(
         selectedTabId,
         selectedSport,
-        onlyFollowing,
         selectedChannelFilter,
         searchQuery
-    ) { tabId, sport, following, channel, query ->
-        FilterParams(tabId, sport, following, channel, query)
+    ) { tabId, sport, channel, query ->
+        FilterParams(tabId, sport, channel, query)
     }
 
     private val viewOptionsBundle = combine(
@@ -179,11 +172,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val persistenceBundle = combine(
         repo.observeAlerts(),
-        repo.observeFavorites(),
         repo.observePinnedGroups(),
         prefsRepo.preferencesFlow
-    ) { alerts, favorites, pinned, prefs ->
-        PersistenceParams(alerts, favorites, pinned, prefs)
+    ) { alerts, pinned, prefs ->
+        PersistenceParams(alerts, pinned, prefs)
     }
 
     val uiState: StateFlow<ScheduleUiState> = combine(
@@ -311,9 +303,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
             .map { it.key to it.value }
 
-        val favKeys = persist.favorites.map { it.key }.toSet()
-        val favDisplayLower = persist.favorites.map { it.displayName.lowercase() }
-
         val finalEvents = channelModeFiltered.filter { event ->
             val matchesLive = if (tab.kind == DateTabKind.LIVE_NOW) {
                 event.eventStatus(now) == EventStatus.LIVE
@@ -321,16 +310,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 true
             }
             val matchesSport = filters.sport == null || event.sport == filters.sport
-            val matchesFollowing = if (!filters.onlyFollowing) {
-                true
-            } else {
-                favKeys.contains(ScheduleRepository.sportFavoriteKey(event.sport)) ||
-                    favKeys.contains(ScheduleRepository.competitionFavoriteKey(event.competition)) ||
-                    favDisplayLower.any { fav ->
-                        event.title.contains(fav, ignoreCase = true) ||
-                            event.channels.any { ch -> ch.name.equals(fav, ignoreCase = true) }
-                    }
-            }
             val matchesChannel = filters.channelFilter == null ||
                 event.channels.any { it.name.equals(filters.channelFilter, ignoreCase = true) }
             val q = filters.query.trim()
@@ -340,7 +319,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 event.sport.displayName.contains(q, ignoreCase = true) ||
                 event.channels.any { it.name.contains(q, ignoreCase = true) }
 
-            matchesLive && matchesSport && matchesFollowing && matchesChannel && matchesQuery
+            matchesLive && matchesSport && matchesChannel && matchesQuery
         }
 
         // Lista cronológica unificada com todos os esportes ordenados estritamente por horário
@@ -394,7 +373,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             dateTabs = dateTabs,
             selectedDateTabId = filters.tabId,
             selectedSport = filters.sport,
-            onlyFollowing = filters.onlyFollowing,
             selectedChannelFilter = filters.channelFilter,
             searchQuery = filters.query,
             isSearchOpen = viewOpts.isSearchOpen,
@@ -414,7 +392,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             todayChannels = sortedChannels,
             alertEventIds = persist.alerts.map { it.eventId }.toSet(),
             alerts = persist.alerts,
-            favorites = persist.favorites,
             pinnedGroups = persist.pinnedGroups,
             preferences = prefs,
             socialPosts = social.posts,
@@ -473,9 +450,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             res.onFailure { err ->
                 errorMessage.value = "Não foi possível atualizar online (${err.localizedMessage ?: "sem conexão"})."
             }
-            if (uiState.value.preferences.autoNotifyFavorites) {
-                repo.autoScheduleForFavorites(tab.dateIso, uiState.value.preferences.defaultLeadMinutes)
-            }
             isLoading.value = false
         }
     }
@@ -498,10 +472,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectChannelFilter(channelName: String?) {
         selectedChannelFilter.value = channelName
-    }
-
-    fun toggleOnlyFollowing() {
-        onlyFollowing.value = !onlyFollowing.value
     }
 
     fun setSearchOpen(open: Boolean) {
@@ -561,28 +531,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repo.cancelAlert(eventId)
             _snackbarMessages.tryEmit("Alerta cancelado")
-        }
-    }
-
-    fun toggleFavoriteSport(sport: SportCategory) {
-        viewModelScope.launch {
-            val added = repo.toggleFavorite(
-                key = ScheduleRepository.sportFavoriteKey(sport),
-                type = FavoriteType.SPORT,
-                displayName = sport.displayName
-            )
-            if (added && uiState.value.preferences.autoNotifyFavorites) {
-                repo.autoScheduleForFavorites(todayIso, uiState.value.preferences.defaultLeadMinutes)
-            }
-            _snackbarMessages.tryEmit(
-                if (added) "Seguindo ${sport.displayName}" else "Deixou de seguir ${sport.displayName}"
-            )
-        }
-    }
-
-    fun removeFavorite(key: String, displayName: String) {
-        viewModelScope.launch {
-            repo.toggleFavorite(key, FavoriteType.SPORT, displayName)
         }
     }
 
@@ -667,7 +615,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private data class FilterParams(
         val tabId: String,
         val sport: SportCategory?,
-        val onlyFollowing: Boolean,
         val channelFilter: String?,
         val query: String
     )
@@ -681,7 +628,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private data class PersistenceParams(
         val alerts: List<ScheduledAlertEntity>,
-        val favorites: List<FavoriteItemEntity>,
         val pinnedGroups: Set<String>,
         val preferences: UserPreferences
     )

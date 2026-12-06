@@ -43,7 +43,7 @@ Centralizar em um único aplicativo Android a programação esportiva completa e
 - **Filtro de Transmissões Brasileiras:** alterne entre `TV BR + YouTube` (padrão), `Só TV Aberta`, `Só YouTube` ou `Tudo (+Streaming)`.
 - **Atalho Direto para o YouTube:** eventos com link de transmissão no YouTube exibem badge clicável e botão **Abrir YouTube** na tela de detalhes e na própria notificação.
 - **Sistema Completo de Notificações:**
-  - Agendamento exato via `AlarmManager` com antecedência configurável (`Na hora`, `5`, `10`, `15`, `30` ou `60 min` antes).
+  - Agendamento exato via `AlarmManager` com antecedência configurável (`Na hora`, `5`, `15`, `30` ou `60 min` antes).
   - Cada notificação exibe o **nome da atração esportiva**, o **horário (Brasília)**, **onde assistir** (`📺 Onde assistir: ...`) e o botão de ação **Assistir no YouTube** quando disponível.
   - Reagendamento automático após reinicialização ou mudança de fuso horário (`BootCompletedReceiver`).
 

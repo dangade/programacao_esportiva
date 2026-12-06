@@ -20,8 +20,6 @@ import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,9 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.com.esportesnatv.data.remote.AthletePhotoDataSource
+import br.com.esportesnatv.domain.model.BrazilianClubFlags
 import br.com.esportesnatv.domain.model.BroadcastType
+import br.com.esportesnatv.domain.model.NationalTeamFlags
 import br.com.esportesnatv.domain.model.SportEvent
 import br.com.esportesnatv.ui.theme.LocalEsportesColors
 
@@ -55,16 +58,15 @@ fun EventDetailSheet(
     event: SportEvent,
     isAlertScheduled: Boolean,
     defaultLeadMinutes: Int,
-    isFollowingSport: Boolean,
     onDismiss: () -> Unit,
     onScheduleAlert: (Int) -> Unit,
-    onCancelAlert: () -> Unit,
-    onToggleFollowSport: () -> Unit
+    onCancelAlert: () -> Unit
 ) {
     val colors = LocalEsportesColors.current
     val context = LocalContext.current
-    var chosenLead by remember(event.id, defaultLeadMinutes) { mutableIntStateOf(defaultLeadMinutes) }
-    val leadOptions = listOf(0, 5, 10, 15, 30, 60)
+    val initialLead = if (defaultLeadMinutes == 10) 15 else defaultLeadMinutes
+    var chosenLead by remember(event.id, initialLead) { mutableIntStateOf(initialLead) }
+    val leadOptions = listOf(0, 5, 15, 30, 60)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -102,19 +104,14 @@ fun EventDetailSheet(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = event.competition,
                     color = colors.textMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    text = event.title,
-                    color = colors.textPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                DetailMatchupHeader(event = event)
             }
 
             if (event.hasScore()) {
@@ -234,11 +231,6 @@ fun EventDetailSheet(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "A notificação mostra \"${event.title}\" e onde assistir (${event.channelsSummary()}).",
-                    color = colors.textMuted,
-                    fontSize = 12.sp
-                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -311,25 +303,6 @@ fun EventDetailSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedButton(
-                    onClick = onToggleFollowSport,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = if (isFollowingSport) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = null,
-                        tint = if (isFollowingSport) colors.accentLime else colors.textPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        text = if (isFollowingSport) "Seguindo ${event.sport.displayName}" else "Seguir ${event.sport.displayName}",
-                        fontSize = 12.sp,
-                        maxLines = 1
-                    )
-                }
-
-                OutlinedButton(
                     onClick = {
                         val shareText = "${event.sport.emoji} ${event.competition}: ${event.title}\n" +
                             "⏰ ${event.timeDisplay} (${event.dateIso})\n" +
@@ -340,12 +313,19 @@ fun EventDetailSheet(
                         }
                         context.startActivity(Intent.createChooser(intent, "Compartilhar transmissão"))
                     },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Share,
                         contentDescription = "Compartilhar",
                         modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        text = "Compartilhar",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -369,5 +349,106 @@ fun EventDetailSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
         }
+    }
+}
+
+@Composable
+private fun DetailMatchupHeader(event: SportEvent) {
+    val colors = LocalEsportesColors.current
+    if (!event.isMatchup()) {
+        Text(
+            text = event.title,
+            color = colors.textPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        return
+    }
+
+    val isIndividual = AthletePhotoDataSource.isIndividualSport(event.sport)
+    val homeName = event.homeTeam.orEmpty()
+    val awayName = event.awayTeam.orEmpty()
+
+    val homeFlag = remember(homeName, isIndividual) {
+        if (isIndividual) null else NationalTeamFlags.flagFor(homeName)
+    }
+    val awayFlag = remember(awayName, isIndividual) {
+        if (isIndividual) null else NationalTeamFlags.flagFor(awayName)
+    }
+    val homeLogo = event.homeLogoUrl ?: remember(homeName, isIndividual) {
+        if (isIndividual) null else BrazilianClubFlags.logoUrlFor(homeName)
+    }
+    val awayLogo = event.awayLogoUrl ?: remember(awayName, isIndividual) {
+        if (isIndividual) null else BrazilianClubFlags.logoUrlFor(awayName)
+    }
+
+    var homeFailed by remember(homeLogo) { mutableStateOf(false) }
+    var awayFailed by remember(awayLogo) { mutableStateOf(false) }
+
+    val hasAnyVisual = homeFlag != null ||
+        awayFlag != null ||
+        (!homeLogo.isNullOrBlank() && !homeFailed) ||
+        (!awayLogo.isNullOrBlank() && !awayFailed)
+
+    if (!hasAnyVisual) {
+        Text(
+            text = event.title,
+            color = colors.textPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        return
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DetailSideRow(
+            name = homeName,
+            flagEmoji = homeFlag,
+            logoUrl = if (homeFailed) null else homeLogo,
+            isIndividualAthlete = isIndividual,
+            onImageError = { homeFailed = true }
+        )
+        DetailSideRow(
+            name = awayName,
+            flagEmoji = awayFlag,
+            logoUrl = if (awayFailed) null else awayLogo,
+            isIndividualAthlete = isIndividual,
+            onImageError = { awayFailed = true }
+        )
+    }
+}
+
+@Composable
+private fun DetailSideRow(
+    name: String,
+    flagEmoji: String?,
+    logoUrl: String?,
+    isIndividualAthlete: Boolean,
+    onImageError: () -> Unit
+) {
+    val colors = LocalEsportesColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        TeamBadge(
+            teamName = name,
+            flagEmoji = flagEmoji,
+            logoUrl = logoUrl,
+            isIndividualAthlete = isIndividualAthlete,
+            badgeSize = 26.dp,
+            athleteBadgeSize = 28.dp,
+            showMonogramFallback = false,
+            onImageError = onImageError
+        )
+        Text(
+            text = name,
+            color = colors.textPrimary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

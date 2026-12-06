@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r012 — 2026-12-05 22:11
+- **Arquivo:** `Programação Esportiva-v1.0.0-r012.apk`
+- **SHA-256:** `4a7c7f0155903ae7f26c14fe39b37df63973344570039158322299b3591126a8`
+- **Mudanças:**
+  - Detalhes do jogo com bandeiras/escudos/rostos ao lado dos nomes; removido texto explicativo e opcao 10 min antes; removida toda a logica de seguir esportes/favoritos
+
 ## v1.0.0-r011 — 2026-12-05 21:52
 - **Arquivo:** `Programação Esportiva-v1.0.0-r011.apk`
 - **SHA-256:** `a863d0fbce9f1595ba6fcb80ff0fa897bad697d4eb7b8aa33009393e485ffb36`

@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.esportesnatv.data.repository.ScheduleRepository
 import br.com.esportesnatv.ui.components.EventDetailSheet
 import br.com.esportesnatv.ui.screens.AlertsAndSettingsScreen
 import br.com.esportesnatv.ui.screens.ChannelsDirectoryScreen
@@ -163,7 +162,6 @@ fun MainScreen(viewModel: MainViewModel) {
                         state = state,
                         onSelectDateTab = viewModel::selectDateTab,
                         onSelectSport = viewModel::selectSportFilter,
-                        onToggleOnlyFollowing = viewModel::toggleOnlyFollowing,
                         onClearChannelFilter = { viewModel.selectChannelFilter(null) },
                         onSelectBroadcastFilter = viewModel::setBroadcastFilterMode,
                         onSetSearchOpen = viewModel::setSearchOpen,
@@ -211,7 +209,6 @@ fun MainScreen(viewModel: MainViewModel) {
                     AlertsAndSettingsScreen(
                         state = state,
                         onCancelAlert = viewModel::cancelAlert,
-                        onRemoveFavorite = viewModel::removeFavorite,
                         onSelectDefaultLeadMinutes = viewModel::setDefaultLeadMinutes,
                         onSelectBroadcastFilter = viewModel::setBroadcastFilterMode,
                         onRequestNotificationPermissionAndTest = { ensureNotificationPermission() }
@@ -241,14 +238,10 @@ fun MainScreen(viewModel: MainViewModel) {
     val sheetEvent = state.selectedEventForSheet
     if (sheetEvent != null) {
         val isAlertScheduled = state.alertEventIds.contains(sheetEvent.id)
-        val isFollowingSport = state.favorites.any {
-            it.key == ScheduleRepository.sportFavoriteKey(sheetEvent.sport)
-        }
         EventDetailSheet(
             event = sheetEvent,
             isAlertScheduled = isAlertScheduled,
             defaultLeadMinutes = state.preferences.defaultLeadMinutes,
-            isFollowingSport = isFollowingSport,
             onDismiss = { viewModel.openEventSheet(null) },
             onScheduleAlert = { lead ->
                 ensureNotificationPermission()
@@ -258,8 +251,7 @@ fun MainScreen(viewModel: MainViewModel) {
             onCancelAlert = {
                 viewModel.cancelAlert(sheetEvent.id)
                 viewModel.openEventSheet(null)
-            },
-            onToggleFollowSport = { viewModel.toggleFavoriteSport(sheetEvent.sport) }
+            }
         )
     }
 }

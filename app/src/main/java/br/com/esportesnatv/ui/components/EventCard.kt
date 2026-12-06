@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
@@ -307,11 +308,14 @@ private fun TeamRow(
 }
 
 @Composable
-private fun TeamBadge(
+internal fun TeamBadge(
     teamName: String,
     flagEmoji: String?,
     logoUrl: String?,
     isIndividualAthlete: Boolean = false,
+    badgeSize: Dp = 20.dp,
+    athleteBadgeSize: Dp = 22.dp,
+    showMonogramFallback: Boolean = true,
     onImageError: () -> Unit
 ) {
     val colors = LocalEsportesColors.current
@@ -320,13 +324,13 @@ private fun TeamBadge(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(20.dp)
+                .size(badgeSize)
                 .clip(CircleShape)
                 .background(colors.surfaceElevated)
         ) {
             Text(
                 text = flagEmoji,
-                fontSize = 12.sp
+                fontSize = (badgeSize.value * 0.6f).sp
             )
         }
         return
@@ -337,7 +341,7 @@ private fun TeamBadge(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(athleteBadgeSize)
                     .clip(CircleShape)
                     .background(colors.surfaceElevated)
             ) {
@@ -354,7 +358,7 @@ private fun TeamBadge(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(badgeSize)
                     .clip(RoundedCornerShape(5.dp))
                     .background(Color.White.copy(alpha = 0.92f))
                     .padding(1.5.dp)
@@ -370,6 +374,8 @@ private fun TeamBadge(
         }
         return
     }
+
+    if (!showMonogramFallback) return
 
     val initials = teamName
         .split(" ")
