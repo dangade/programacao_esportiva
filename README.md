@@ -31,16 +31,15 @@ Centralizar em um único aplicativo Android a programação esportiva completa e
 ## ⚡ Principais Funções
 
 - **Cobertura Multi-Esporte:** Futebol, Vôlei, Basquete, Motor (Fórmula 1, Fórmula 2, Stock Car, Moto1000GP, TCR), Futsal, Vôlei de Praia, Futevôlei, Lutas, Tênis, Futebol Americano, Hóquei, Natação, Tênis de Mesa, Skate, Golfe e Outros Esportes — incluindo identificação automática de modalidades femininas (*Futebol Feminino*, *Vôlei Feminino*, *Basquete Feminino*, etc.).
-- **Placares, Escudos, Bandeiras e Fotos de Atletas:** exibição do placar nos jogos concluídos (`FIM`) e ao vivo (`VIVO`) cruzando `futebolnatv.com.br` e `365scores.com`, bandeiras oficiais para seleções, escudos reais em PNG para clubes brasileiros (masculinos e femininos), **NBA (30 times)** e **NHL (32 times)**, além de miniaturas de fotos de atletas em disputas individuais (tênis, boxe, MMA/lutas).
-- **Canais separados:** suporte independente na aba **Canais** para `Disney+` padrão e `Disney+ Premium`, além de filtros individuais para TV Aberta, TV Fechada e YouTube BR.
-- **Ordenação Cronológica Unificada:** seletor destacado **`Por Horário` | `Esporte / Liga`** permitindo listar todos os esportes juntos por horário de início.
+- **Placares, Escudos, Bandeiras e Fotos de Atletas:** exibição do placar nos jogos concluídos (`FIM`) e ao vivo (`VIVO`) cruzando `futebolnatv.com.br` e `365scores.com`, bandeiras oficiais para seleções, escudos reais em PNG para clubes brasileiros (Séries A, B, C, D, Copa do Brasil, NBB e Superliga — masculinos e femininos), **NBA (30 times)** e **NHL (32 times)**, além de miniaturas de fotos de atletas em disputas individuais (tênis, boxe, MMA/lutas) via Wikipedia.
+- **Ordenação Cronológica e Foco no Horário Atual:** seletor **`Por Horário` | `Esporte / Liga`** com layout compacto e posicionamento automático no jogo mais próximo ao horário atual ao abrir no modo **Por Horário**.
 - **Grade do SporTV 3 e Canais BR:** coleta dedicada da programação ao vivo do **SporTV 3** (`meuguia.tv`) somada à grade multi-esporte de `ondeassistir.net.br`.
 - **5 Abas de Navegação:**
-  - **Agenda:** seletor rápido `AGORA (ao vivo)`, `ONTEM`, `HOJE`, `AMANHÃ` e próximos dias; busca por time, esporte, campeonato ou canal; ordenação por horário ou por esporte/liga; fixar competições no topo (`Pin`) e recolher/expandir grupos.
-  - **Esportes:** diretório visual com todas as modalidades, contagem de transmissões do dia e botão `⭐` para seguir esportes favoritos.
+  - **Agenda:** seletor rápido `AGORA (ao vivo)`, `ONTEM`, `HOJE`, `AMANHÃ` e próximos dias; busca por time, esporte, campeonato ou canal; ordenação por horário ou por esporte/liga; exibe apenas as modalidades e canais habilitados nos filtros.
+  - **Esportes (*Modalidades Esportivas*):** chave **Todos os esportes** e seleção individual por modalidade para escolher exatamente quais esportes aparecem na Agenda.
   - **Ao Vivo:** eventos acontecendo em tempo real, lista dedicada de transmissões ao vivo de canais brasileiros no YouTube e feed **Agenda Visual `@esportesnatv`** com visualização em tela cheia.
-  - **Alertas:** gerenciamento das notificações agendadas, favoritos seguidos, antecedência padrão e botão **Testar Notificação Agora**.
-  - **Canais:** controle granular das emissoras que aparecem na Agenda (chave por categoria e seleção individual por canal para **TV Aberta**, **YouTube BR**, **TV Fechada** e **Streaming**).
+  - **Alertas:** gerenciamento das notificações agendadas, antecedência padrão e botão **Testar Notificação Agora**.
+  - **Canais (*Filtro de Canais*):** controle granular por categoria e por canal individual para **TV Aberta**, **YouTube BR**, **TV Fechada** e **Streaming** (incluindo `Disney+` padrão separado de `Disney+ Premium`).
 - **Filtro de Transmissões Brasileiras:** alterne entre `TV BR + YouTube` (padrão), `Só TV Aberta`, `Só YouTube` ou `Tudo (+Streaming)`.
 - **Atalho Direto para o YouTube:** eventos com link de transmissão no YouTube exibem badge clicável e botão **Abrir YouTube** na tela de detalhes e na própria notificação.
 - **Sistema Completo de Notificações:**
@@ -58,7 +57,7 @@ Centralizar em um único aplicativo Android a programação esportiva completa e
 
 ### Opção 1 — Instalar via APK (Android)
 
-1. Utilize o arquivo mais recente mantido na raiz do projeto (`Programação Esportiva.apk`), transferindo-o para o celular ou instalando via `adb` com a depuração USB ativada:
+1. Baixe a versão mais recente em [Releases no GitHub](https://github.com/dangade/programacao_esportiva/releases) ou utilize o arquivo `Programação Esportiva.apk` na raiz do projeto, transferindo-o para o celular ou instalando via `adb`:
    ```bash
    adb install "Programação Esportiva.apk"
    ```
