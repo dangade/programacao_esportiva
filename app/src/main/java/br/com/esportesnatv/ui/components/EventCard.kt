@@ -71,9 +71,9 @@ fun EventCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onCardClick),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = colors.surface,
         border = BorderStroke(
             width = 1.dp,
@@ -84,29 +84,29 @@ fun EventCard(
             }
         )
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (showSportBadge) {
                     Text(
                         text = "${event.sport.emoji} ${event.sportDisplayName()}",
                         color = event.sport.accentColor,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "•",
                         color = colors.textMuted,
-                        fontSize = 11.sp
+                        fontSize = 10.5.sp
                     )
                 }
                 Text(
                     text = event.competition,
                     color = colors.textMuted,
-                    fontSize = 11.sp,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -114,7 +114,7 @@ fun EventCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(3.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -122,24 +122,24 @@ fun EventCard(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(56.dp)
+                    modifier = Modifier.width(48.dp)
                 ) {
                     when (status) {
                         EventStatus.LIVE -> {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(6.dp)
+                                        .size(5.dp)
                                         .clip(CircleShape)
                                         .background(colors.liveRed)
                                 )
                                 Text(
                                     text = event.matchStatusText?.take(6)?.ifBlank { "VIVO" } ?: "VIVO",
                                     color = colors.liveRed,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1
                                 )
@@ -147,14 +147,14 @@ fun EventCard(
                             Text(
                                 text = event.timeDisplay,
                                 color = colors.textMuted,
-                                fontSize = 11.sp
+                                fontSize = 10.sp
                             )
                         }
                         EventStatus.UPCOMING -> {
                             Text(
                                 text = event.timeDisplay,
                                 color = colors.textPrimary,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -162,23 +162,23 @@ fun EventCard(
                             Text(
                                 text = "FIM",
                                 color = if (showScores) colors.brandStrong else colors.textMuted,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 text = event.timeDisplay,
                                 color = colors.textMuted.copy(alpha = 0.75f),
-                                fontSize = 11.sp
+                                fontSize = 10.sp
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     val isIndividual = AthletePhotoDataSource.isIndividualSport(event.sport)
                     if (event.isMatchup()) {
@@ -212,7 +212,7 @@ fun EventCard(
 
                 IconButton(
                     onClick = onToggleAlert,
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
                         imageVector = if (isAlertScheduled) {
@@ -226,14 +226,12 @@ fun EventCard(
                             "Ativar notificação"
                         },
                         tint = if (isAlertScheduled) colors.brand else colors.textMuted,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = colors.line.copy(alpha = 0.7f), thickness = 1.dp)
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(5.dp))
 
             ChannelBadgeRow(channels = event.channels)
         }
@@ -274,7 +272,7 @@ private fun TeamRow(
         Text(
             text = teamName,
             color = if (isWinner) colors.textPrimary else colors.textPrimary.copy(alpha = 0.92f),
-            fontSize = 13.5.sp,
+            fontSize = 13.sp,
             fontWeight = if (isWinner) FontWeight.ExtraBold else FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -282,7 +280,7 @@ private fun TeamRow(
         )
         if (score != null) {
             Surface(
-                shape = RoundedCornerShape(6.dp),
+                shape = RoundedCornerShape(5.dp),
                 color = when {
                     isLive -> colors.liveRed.copy(alpha = 0.16f)
                     isWinner -> colors.brand.copy(alpha = 0.18f)
@@ -296,12 +294,12 @@ private fun TeamRow(
                         isWinner -> colors.brandStrong
                         else -> colors.textPrimary
                     },
-                    fontSize = 14.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
-                        .widthIn(min = 28.dp)
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                        .widthIn(min = 24.dp)
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
                 )
             }
         }
@@ -322,13 +320,13 @@ private fun TeamBadge(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(24.dp)
+                .size(20.dp)
                 .clip(CircleShape)
                 .background(colors.surfaceElevated)
         ) {
             Text(
                 text = flagEmoji,
-                fontSize = 14.sp
+                fontSize = 12.sp
             )
         }
         return
@@ -339,7 +337,7 @@ private fun TeamBadge(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(26.dp)
+                    .size(22.dp)
                     .clip(CircleShape)
                     .background(colors.surfaceElevated)
             ) {
@@ -355,10 +353,10 @@ private fun TeamBadge(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .size(20.dp)
+                    .clip(RoundedCornerShape(5.dp))
                     .background(Color.White.copy(alpha = 0.92f))
-                    .padding(2.dp)
+                    .padding(1.5.dp)
             ) {
                 AsyncImage(
                     model = logoUrl,

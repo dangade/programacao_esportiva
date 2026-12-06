@@ -190,7 +190,8 @@ fun MainScreen(viewModel: MainViewModel) {
                             viewModel.selectChannelFilter(null)
                             currentTab = BottomNavTab.AGENDA
                         },
-                        onToggleFollowSport = viewModel::toggleFavoriteSport
+                        onToggleSportEnabled = viewModel::toggleSportEnabled,
+                        onSetAllSportsEnabled = viewModel::setAllSportsEnabled
                     )
                 }
 

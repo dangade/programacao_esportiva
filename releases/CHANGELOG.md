@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r009 — 2026-12-05 21:17
+- **Arquivo:** `Programação Esportiva-v1.0.0-r009.apk`
+- **SHA-256:** `c2ef4aac419f03bc93a2c083c8b25a49819af62a3e10b0dda0d133e85eaff534`
+- **Mudanças:**
+  - Adicionado filtro de modalidades (selecionar esportes específicos ou Todos) na aba Modalidades Esportivas; Removida a barra Seguindo/Meus Canais da Agenda e aplicada filtragem direta pelas seleções de Modalidades Esportivas e Filtro de Canais; Posicionamento automático da lista no jogo mais próximo ao horário atual no modo Por Horário; Layout dos cards e cabeçalho compactados para exibir mais jogos na tela; Aba Canais renomeada para Filtro de Canais
+
 ## v1.0.0-r008 — 2026-12-05 16:24
 - **Arquivo:** `Programação Esportiva-v1.0.0-r008.apk`
 - **SHA-256:** `8a48fc330b36363d2d984bf68689754e7151319e9c4112fd9cc4f866c30f8d14`

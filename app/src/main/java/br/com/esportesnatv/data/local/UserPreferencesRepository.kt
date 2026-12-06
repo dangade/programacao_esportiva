@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.esportesnatv.domain.model.BroadcastChannel
 import br.com.esportesnatv.domain.model.BroadcastType
+import br.com.esportesnatv.domain.model.SportCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -43,8 +44,15 @@ data class UserPreferences(
     val enableTvFechada: Boolean = true,
     val disabledTvFechadaChannels: Set<String> = emptySet(),
     val enableStreaming: Boolean = false,
-    val enabledStreamingChannels: Set<String> = emptySet()
+    val enabledStreamingChannels: Set<String> = emptySet(),
+    val disabledSports: Set<String> = emptySet()
 ) {
+    val allSportsEnabled: Boolean
+        get() = disabledSports.isEmpty()
+
+    fun isSportEnabled(sport: SportCategory): Boolean {
+        return sport.name !in disabledSports
+    }
     fun isChannelEnabled(channel: BroadcastChannel): Boolean {
         val normName = channel.name.trim().lowercase()
         return when (channel.type) {
@@ -90,6 +98,7 @@ class UserPreferencesRepository(private val context: Context) {
         val DISABLED_TV_FECHADA = stringSetPreferencesKey("disabled_tv_fechada")
         val ENABLE_STREAMING = booleanPreferencesKey("enable_streaming")
         val ENABLED_STREAMING = stringSetPreferencesKey("enabled_streaming")
+        val DISABLED_SPORTS = stringSetPreferencesKey("disabled_sports")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -114,7 +123,8 @@ class UserPreferencesRepository(private val context: Context) {
             enableTvFechada = prefs[Keys.ENABLE_TV_FECHADA] ?: true,
             disabledTvFechadaChannels = prefs[Keys.DISABLED_TV_FECHADA] ?: emptySet(),
             enableStreaming = prefs[Keys.ENABLE_STREAMING] ?: false,
-            enabledStreamingChannels = prefs[Keys.ENABLED_STREAMING] ?: emptySet()
+            enabledStreamingChannels = prefs[Keys.ENABLED_STREAMING] ?: emptySet(),
+            disabledSports = prefs[Keys.DISABLED_SPORTS] ?: emptySet()
         )
     }
 
@@ -132,6 +142,24 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setSortByTime(enabled: Boolean) {
         context.dataStore.edit { it[Keys.SORT_BY_TIME] = enabled }
+    }
+
+    suspend fun toggleSportEnabled(sport: SportCategory) {
+        context.dataStore.edit { prefs ->
+            val current = (prefs[Keys.DISABLED_SPORTS] ?: emptySet()).toMutableSet()
+            if (!current.add(sport.name)) current.remove(sport.name)
+            prefs[Keys.DISABLED_SPORTS] = current
+        }
+    }
+
+    suspend fun setAllSportsEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DISABLED_SPORTS] = if (enabled) {
+                emptySet()
+            } else {
+                SportCategory.entries.map { it.name }.toSet()
+            }
+        }
     }
 
     suspend fun setBroadcastTypeEnabled(type: BroadcastType, enabled: Boolean) {

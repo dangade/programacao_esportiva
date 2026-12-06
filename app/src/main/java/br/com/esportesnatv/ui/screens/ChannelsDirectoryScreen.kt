@@ -103,7 +103,7 @@ fun ChannelsDirectoryScreen(
         item {
             Column(modifier = Modifier.padding(bottom = 4.dp)) {
                 Text(
-                    text = "Canais e Filtro da Agenda",
+                    text = "Filtro de Canais",
                     color = colors.textPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold

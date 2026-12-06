@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,8 +63,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.esportesnatv.data.local.BroadcastFilterMode
+import br.com.esportesnatv.domain.model.EventStatus
 import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.domain.model.SportEvent
+import kotlin.math.abs
 import br.com.esportesnatv.ui.components.EventCard
 import br.com.esportesnatv.ui.theme.LocalEsportesColors
 import br.com.esportesnatv.ui.viewmodel.DateTabKind
@@ -98,11 +102,11 @@ fun ScheduleScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Top Header estilo FutebolnaTV
+        // Top Header compacto
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -311,41 +315,6 @@ fun ScheduleScreen(
                         }
                     }
                 }
-
-                HorizontalDivider(color = colors.line.copy(alpha = 0.6f))
-
-                // Linha 2 de ferramentas: Todos | Seguindo | Filtro de Transmissão BR
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    ToolChip(
-                        label = "Todos",
-                        selected = !state.onlyFollowing && state.selectedChannelFilter == null && state.selectedSport == null,
-                        onClick = {
-                            if (state.onlyFollowing) onToggleOnlyFollowing()
-                            onClearChannelFilter()
-                            onSelectSport(null)
-                        }
-                    )
-
-                    ToolChip(
-                        label = "Seguindo",
-                        icon = Icons.Rounded.Star,
-                        selected = state.onlyFollowing,
-                        onClick = onToggleOnlyFollowing
-                    )
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    BroadcastModeDropdownChip(
-                        current = state.preferences.broadcastFilterMode,
-                        onSelect = onSelectBroadcastFilter
-                    )
-                }
             }
         }
 
@@ -385,11 +354,11 @@ fun ScheduleScreen(
             }
         }
 
-        // Chips horizontais de modalidades esportivas (priorizando Futebol, Fórmula 1, Vôlei, Basquete...)
+        // Chips horizontais de modalidades esportivas
         if (state.availableSports.isNotEmpty()) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 item {
                     SportFilterChip(
@@ -442,15 +411,40 @@ fun ScheduleScreen(
                     }
                 )
             } else if (state.groupByMode == GroupByMode.TIME) {
+                val chronoListState = rememberLazyListState()
+                LaunchedEffect(
+                    state.selectedDateTabId,
+                    state.groupByMode,
+                    state.selectedSport,
+                    state.selectedChannelFilter,
+                    state.chronologicalEvents.size
+                ) {
+                    if (state.selectedDateTabId == "today" && state.chronologicalEvents.isNotEmpty()) {
+                        val now = state.nowMillis
+                        val firstNotFinished = state.chronologicalEvents.indexOfFirst {
+                            it.eventStatus(now) != EventStatus.FINISHED
+                        }
+                        val targetIdx = if (firstNotFinished >= 0) {
+                            firstNotFinished
+                        } else {
+                            state.chronologicalEvents.indices.minByOrNull { idx ->
+                                abs(state.chronologicalEvents[idx].startEpochMillis - now)
+                            } ?: 0
+                        }
+                        chronoListState.scrollToItem(targetIdx)
+                    }
+                }
+
                 // Ordenação cronológica pura com TODOS os esportes misturados por horário
                 LazyColumn(
+                    state = chronoListState,
                     contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = 4.dp,
-                        bottom = 24.dp
+                        start = 10.dp,
+                        end = 10.dp,
+                        top = 2.dp,
+                        bottom = 20.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(

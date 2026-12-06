@@ -69,15 +69,15 @@ fun ChannelBadge(
         border = BorderStroke(1.dp, border)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = channel.type.label,
                 tint = accent,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(11.dp)
             )
             Text(
                 text = if (channel.isYouTube && !channel.name.contains("youtube", ignoreCase = true)) {
@@ -86,7 +86,7 @@ fun ChannelBadge(
                     channel.name
                 },
                 color = if (colors.isDark) Color(0xFFF4F4F5) else Color(0xFF18181B),
-                fontSize = 11.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -113,8 +113,8 @@ fun ChannelBadgeRow(
     }
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         channels.forEach { channel ->
             ChannelBadge(channel = channel)

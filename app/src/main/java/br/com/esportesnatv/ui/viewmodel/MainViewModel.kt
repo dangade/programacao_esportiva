@@ -287,7 +287,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val activeGroupMode = if (prefs.sortByTime) GroupByMode.TIME else GroupByMode.SPORT_AND_COMPETITION
 
         val channelModeFiltered = dayEvents.filter { event ->
-            matchesBroadcastFilter(event, prefs)
+            prefs.isSportEnabled(event.sport) && matchesBroadcastFilter(event, prefs)
         }
 
         // Prioriza os esportes mais buscados nos chips (Futebol, Motor/F1, Vôlei, Basquete, Lutas, Tênis)
@@ -356,7 +356,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             nowMillis = now
         )
 
-        val todayFiltered = todayEvents.filter { matchesBroadcastFilter(it, prefs) }
+        val todayFiltered = todayEvents.filter {
+            prefs.isSportEnabled(it.sport) && matchesBroadcastFilter(it, prefs)
+        }
         val liveToday = todayFiltered.filter { it.eventStatus(now) == EventStatus.LIVE }
         val youtubeToday = todayFiltered.filter { ev -> ev.channels.any { it.isYouTube } }
             .sortedBy { it.startEpochMillis }
@@ -424,16 +426,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun matchesBroadcastFilter(event: SportEvent, prefs: UserPreferences): Boolean {
-        if (event.channels.isEmpty()) {
-            return prefs.broadcastFilterMode == BroadcastFilterMode.ALL_INCLUDING_STREAMING
-        }
-        return when (prefs.broadcastFilterMode) {
-            BroadcastFilterMode.CUSTOM_CHANNELS -> event.channels.any { prefs.isChannelEnabled(it) }
-            BroadcastFilterMode.TV_BR_AND_YOUTUBE -> event.hasBrazilianTvOrYouTube()
-            BroadcastFilterMode.ONLY_TV_ABERTA -> event.channels.any { it.type == BroadcastType.TV_ABERTA }
-            BroadcastFilterMode.ONLY_YOUTUBE -> event.channels.any { it.type == BroadcastType.YOUTUBE }
-            BroadcastFilterMode.ALL_INCLUDING_STREAMING -> true
-        }
+        if (event.channels.isEmpty()) return false
+        return event.channels.any { prefs.isChannelEnabled(it) }
     }
 
     private fun buildEventGroups(
@@ -601,6 +595,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setBroadcastTypeEnabled(type: BroadcastType, enabled: Boolean) {
         viewModelScope.launch {
             prefsRepo.setBroadcastTypeEnabled(type, enabled)
+        }
+    }
+
+    fun toggleSportEnabled(sport: SportCategory) {
+        viewModelScope.launch {
+            prefsRepo.toggleSportEnabled(sport)
+        }
+    }
+
+    fun setAllSportsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setAllSportsEnabled(enabled)
         }
     }
 
