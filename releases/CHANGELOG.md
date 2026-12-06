@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r010 — 2026-12-05 21:34
+- **Arquivo:** `Programação Esportiva-v1.0.0-r010.apk`
+- **SHA-256:** `a39c49465088f42949d3a3ea22f0ca8c5843f1282f1f730cb1b2d38e9f207c5b`
+- **Mudanças:**
+  - Integrada busca de escudos oficiais de clubes de futebol diretamente de football-logos.cc (Brasil, Inglaterra, Espanha, Alemanha, Itália, França, Portugal, Argentina, Holanda, México, Arábia Saudita, Turquia e Rússia)
+
 ## v1.0.0-r009 — 2026-12-05 21:17
 - **Arquivo:** `Programação Esportiva-v1.0.0-r009.apk`
 - **SHA-256:** `c2ef4aac419f03bc93a2c083c8b25a49819af62a3e10b0dda0d133e85eaff534`

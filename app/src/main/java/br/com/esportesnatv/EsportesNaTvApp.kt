@@ -6,6 +6,7 @@ import br.com.esportesnatv.data.local.AppDatabase
 import br.com.esportesnatv.data.local.UserPreferencesRepository
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
 import br.com.esportesnatv.data.remote.BlueskyAgendaDataSource
+import br.com.esportesnatv.data.remote.FootballLogosDataSource
 import br.com.esportesnatv.data.remote.FutebolNaTvDataSource
 import br.com.esportesnatv.data.remote.MeuGuiaSporTv3DataSource
 import br.com.esportesnatv.data.remote.OndeAssistirDataSource
@@ -36,6 +37,7 @@ class AppContainer(context: Context) {
             futebolNaTvDataSource = FutebolNaTvDataSource(okHttpClient),
             meuGuiaSporTv3DataSource = MeuGuiaSporTv3DataSource(okHttpClient),
             scores365DataSource = Scores365DataSource(okHttpClient),
+            footballLogosDataSource = FootballLogosDataSource(okHttpClient),
             athletePhotoDataSource = AthletePhotoDataSource(okHttpClient),
             blueskyDataSource = BlueskyAgendaDataSource(okHttpClient),
             alarmScheduler = alarmScheduler

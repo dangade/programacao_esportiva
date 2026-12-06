@@ -8,6 +8,7 @@ import br.com.esportesnatv.data.local.ScheduledAlertEntity
 import br.com.esportesnatv.data.local.SportEventEntity
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
 import br.com.esportesnatv.data.remote.BlueskyAgendaDataSource
+import br.com.esportesnatv.data.remote.FootballLogosDataSource
 import br.com.esportesnatv.data.remote.FutebolNaTvDataSource
 import br.com.esportesnatv.data.remote.MeuGuiaSporTv3DataSource
 import br.com.esportesnatv.data.remote.OndeAssistirDataSource
@@ -35,6 +36,7 @@ class ScheduleRepository(
     private val futebolNaTvDataSource: FutebolNaTvDataSource,
     private val meuGuiaSporTv3DataSource: MeuGuiaSporTv3DataSource,
     private val scores365DataSource: Scores365DataSource,
+    private val footballLogosDataSource: FootballLogosDataSource,
     private val athletePhotoDataSource: AthletePhotoDataSource,
     private val blueskyDataSource: BlueskyAgendaDataSource,
     private val alarmScheduler: AlarmScheduler
@@ -110,7 +112,8 @@ class ScheduleRepository(
                 onSuccess = { primaryEvents ->
                     val merged = mergeEventsWithSportv3(primaryEvents, sportv3Events)
                     val withScores = ScoreMatcher.applyScores(merged, combinedScores)
-                    val enriched = athletePhotoDataSource.enrichIndividualAthletes(withScores)
+                    val withFootballLogos = footballLogosDataSource.enrichFootballLogos(withScores)
+                    val enriched = athletePhotoDataSource.enrichIndividualAthletes(withFootballLogos)
 
                     if (enriched.isNotEmpty()) {
                         val entities = enriched.map { SportEventEntity.fromDomain(it, now) }

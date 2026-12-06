@@ -2,6 +2,7 @@ package br.com.esportesnatv
 
 import br.com.esportesnatv.data.local.UserPreferences
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
+import br.com.esportesnatv.data.remote.FootballLogosDataSource
 import br.com.esportesnatv.data.remote.FutebolNaTvParser
 import br.com.esportesnatv.data.remote.ScoreMatcher
 import br.com.esportesnatv.domain.model.BrazilianClubFlags
@@ -151,6 +152,20 @@ class FutebolNaTvAndPrefsTest {
         assertEquals(
             "https://upload.wikimedia.org/federer.jpg",
             AthletePhotoDataSource.extractThumbnailUrl(wikiJson)
+        )
+
+        val flHtml = """
+            <img src="https://assets.football-logos.cc/logos/brazil/256x256/flamengo.9bbb2b2a.png">
+            <img src="https://assets.football-logos.cc/logos/england/256x256/chelsea.c111883f.png">
+        """.trimIndent()
+        val flCatalog = FootballLogosDataSource.parseCountryHtml(flHtml)
+        assertEquals(
+            "https://assets.football-logos.cc/logos/brazil/256x256/flamengo.9bbb2b2a.png",
+            FootballLogosDataSource.resolveLogoUrl("Flamengo (F)", flCatalog)
+        )
+        assertEquals(
+            "https://assets.football-logos.cc/logos/england/256x256/chelsea.c111883f.png",
+            FootballLogosDataSource.resolveLogoUrl("Chelsea", flCatalog)
         )
     }
 
