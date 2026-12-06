@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r013 — 2026-12-05 22:26
+- **Arquivo:** `Programação Esportiva-v1.0.0-r013.apk`
+- **SHA-256:** `bb328e03bae77ad3f33638cc1ae36ec64150ebc9ec1ce868b98af228e6752d67`
+- **Mudanças:**
+  - Detalhes do jogo: sem repeticao de nomes quando ha placar; bandeiras/escudos/rostos exibidos diretamente dentro do quadro do resultado ao lado de cada nome
+
 ## v1.0.0-r012 — 2026-12-05 22:11
 - **Arquivo:** `Programação Esportiva-v1.0.0-r012.apk`
 - **SHA-256:** `4a7c7f0155903ae7f26c14fe39b37df63973344570039158322299b3591126a8`

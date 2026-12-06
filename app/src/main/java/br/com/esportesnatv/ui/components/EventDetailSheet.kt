@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,40 +113,10 @@ fun EventDetailSheet(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                DetailMatchupHeader(event = event)
-            }
-
-            if (event.hasScore()) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.surfaceElevated,
-                    border = BorderStroke(1.dp, colors.brand.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = when {
-                                event.isFinishedConfirmed -> "PLACAR FINAL (${event.matchStatusText ?: "FIM"})"
-                                event.isLiveConfirmed -> "AO VIVO (${event.matchStatusText ?: "EM ANDAMENTO"})"
-                                else -> "PLACAR"
-                            },
-                            color = if (event.isLiveConfirmed) colors.liveRed else colors.brandStrong,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "${event.homeTeam.orEmpty()}  ${event.homeScore}  x  ${event.awayScore}  ${event.awayTeam.orEmpty()}",
-                            color = colors.textPrimary,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
+                if (event.hasScore() && event.isMatchup()) {
+                    DetailScoreCard(event = event)
+                } else {
+                    DetailMatchupHeader(event = event)
                 }
             }
 
@@ -353,6 +325,84 @@ fun EventDetailSheet(
 }
 
 @Composable
+private fun DetailScoreCard(event: SportEvent) {
+    val colors = LocalEsportesColors.current
+    val isIndividual = AthletePhotoDataSource.isIndividualSport(event.sport)
+    val homeName = event.homeTeam.orEmpty()
+    val awayName = event.awayTeam.orEmpty()
+
+    val homeFlag = remember(homeName, isIndividual) {
+        if (isIndividual) null else NationalTeamFlags.flagFor(homeName)
+    }
+    val awayFlag = remember(awayName, isIndividual) {
+        if (isIndividual) null else NationalTeamFlags.flagFor(awayName)
+    }
+    val homeLogo = event.homeLogoUrl ?: remember(homeName, isIndividual) {
+        if (isIndividual) null else BrazilianClubFlags.logoUrlFor(homeName)
+    }
+    val awayLogo = event.awayLogoUrl ?: remember(awayName, isIndividual) {
+        if (isIndividual) null else BrazilianClubFlags.logoUrlFor(awayName)
+    }
+
+    var homeFailed by remember(homeLogo) { mutableStateOf(false) }
+    var awayFailed by remember(awayLogo) { mutableStateOf(false) }
+
+    val homeInt = event.homeScore?.toIntOrNull()
+    val awayInt = event.awayScore?.toIntOrNull()
+    val homeWon = homeInt != null && awayInt != null && homeInt > awayInt
+    val awayWon = homeInt != null && awayInt != null && awayInt > homeInt
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = colors.surfaceElevated,
+        border = BorderStroke(
+            1.dp,
+            if (event.isLiveConfirmed) colors.liveRed.copy(alpha = 0.45f) else colors.brand.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = when {
+                    event.isFinishedConfirmed -> "PLACAR FINAL (${event.matchStatusText ?: "FIM"})"
+                    event.isLiveConfirmed -> "AO VIVO (${event.matchStatusText ?: "EM ANDAMENTO"})"
+                    else -> "PLACAR"
+                },
+                color = if (event.isLiveConfirmed) colors.liveRed else colors.brandStrong,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+            DetailSideRow(
+                name = homeName,
+                flagEmoji = homeFlag,
+                logoUrl = if (homeFailed) null else homeLogo,
+                isIndividualAthlete = isIndividual,
+                score = event.homeScore,
+                isWinner = homeWon,
+                isLive = event.isLiveConfirmed,
+                onImageError = { homeFailed = true }
+            )
+            DetailSideRow(
+                name = awayName,
+                flagEmoji = awayFlag,
+                logoUrl = if (awayFailed) null else awayLogo,
+                isIndividualAthlete = isIndividual,
+                score = event.awayScore,
+                isWinner = awayWon,
+                isLive = event.isLiveConfirmed,
+                onImageError = { awayFailed = true }
+            )
+        }
+    }
+}
+
+@Composable
 private fun DetailMatchupHeader(event: SportEvent) {
     val colors = LocalEsportesColors.current
     if (!event.isMatchup()) {
@@ -424,6 +474,9 @@ private fun DetailSideRow(
     flagEmoji: String?,
     logoUrl: String?,
     isIndividualAthlete: Boolean,
+    score: String? = null,
+    isWinner: Boolean = false,
+    isLive: Boolean = false,
     onImageError: () -> Unit
 ) {
     val colors = LocalEsportesColors.current
@@ -445,10 +498,36 @@ private fun DetailSideRow(
         Text(
             text = name,
             color = colors.textPrimary,
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
+        if (score != null) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = when {
+                    isLive -> colors.liveRed.copy(alpha = 0.16f)
+                    isWinner -> colors.brand.copy(alpha = 0.18f)
+                    else -> colors.surface
+                }
+            ) {
+                Text(
+                    text = score,
+                    color = when {
+                        isLive -> colors.liveRed
+                        isWinner -> colors.brandStrong
+                        else -> colors.textPrimary
+                    },
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Black,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .widthIn(min = 30.dp)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
     }
 }
