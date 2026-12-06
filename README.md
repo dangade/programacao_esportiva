@@ -13,7 +13,7 @@
 
 ## 🎯 Objetivo
 
-Centralizar em um único aplicativo Android a programação esportiva completa exibida no Brasil — abrangendo **futebol, vôlei, basquete, Fórmula 1, automobilismo, lutas, tênis, futsal e diversas outras modalidades** — indicando exatamente **onde assistir** na TV aberta, TV fechada ou em transmissões ao vivo de canais brasileiros no YouTube, mantendo a experiência visual, a agilidade e os lembretes por notificação inspirados no aplicativo **Futebol na TV** (`com.futebolnatv`).
+Centralizar em um único aplicativo Android a programação esportiva completa exibida no Brasil — abrangendo **futebol, vôlei, basquete, Fórmula 1, automobilismo, lutas, tênis, futsal e diversas outras modalidades** — indicando exatamente **onde assistir** na TV aberta, TV fechada ou em transmissões ao vivo de canais brasileiros no YouTube, mantendo a experiência visual, a agilidade e os lembretes por notificação inspirados no aplicativo **Futebol na TV** (`futebolnatv.com.br`).
 
 ---
 

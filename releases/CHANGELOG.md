@@ -4,6 +4,18 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r015 — 2026-12-05 23:07
+- **Arquivo:** `Programação Esportiva-v1.0.0-r015.apk`
+- **SHA-256:** `56a20bf687ae135d78c41c18d3744ccb159e8c399d019e4c536cfd6f6071a6df`
+- **Mudanças:**
+  - Badge circular perfeito na barra inferior; detalhes de futebol com principais lances (gols e cartoes vermelhos) e tabela de classificacao destacando os times do jogo
+
+## v1.0.0-r014 — 2026-12-05 22:45
+- **Arquivo:** `Programação Esportiva-v1.0.0-r014.apk`
+- **SHA-256:** `f740be09e292827928a9a98cc79a7b7d77601b5aad18c40e25be30f6c4811885`
+- **Mudanças:**
+  - Novo icone adaptativo Android 17 / Material 3 Expressive (trofeu esportivo + play + arco dinamico + icone monocromatico Material You + icone de notificacao + banner SVG)
+
 ## v1.0.0-r013 — 2026-12-05 22:26
 - **Arquivo:** `Programação Esportiva-v1.0.0-r013.apk`
 - **SHA-256:** `bb328e03bae77ad3f33638cc1ae36ec64150ebc9ec1ce868b98af228e6752d67`

@@ -5,16 +5,20 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tv
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -30,9 +34,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,18 +118,44 @@ fun MainScreen(viewModel: MainViewModel) {
                             if (badgeCount > 0) {
                                 BadgedBox(
                                     badge = {
-                                        Badge(
-                                            containerColor = if (tab == BottomNavTab.AO_VIVO) {
-                                                colors.liveRed
-                                            } else {
-                                                colors.brand
-                                            },
-                                            contentColor = colors.onBrand
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .then(
+                                                    if (badgeCount < 10) {
+                                                        Modifier.size(18.dp)
+                                                    } else {
+                                                        Modifier
+                                                            .height(18.dp)
+                                                            .widthIn(min = 18.dp)
+                                                    }
+                                                )
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (tab == BottomNavTab.AO_VIVO) {
+                                                        colors.liveRed
+                                                    } else {
+                                                        colors.brand
+                                                    }
+                                                )
+                                                .padding(horizontal = if (badgeCount < 10) 0.dp else 4.dp)
                                         ) {
                                             Text(
-                                                text = badgeCount.toString(),
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold
+                                                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                                                color = if (tab == BottomNavTab.AO_VIVO) {
+                                                    Color.White
+                                                } else {
+                                                    colors.onBrand
+                                                },
+                                                fontSize = 10.sp,
+                                                lineHeight = 10.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1,
+                                                style = TextStyle(
+                                                    platformStyle = PlatformTextStyle(
+                                                        includeFontPadding = false
+                                                    )
+                                                )
                                             )
                                         }
                                     }
@@ -242,6 +277,8 @@ fun MainScreen(viewModel: MainViewModel) {
             event = sheetEvent,
             isAlertScheduled = isAlertScheduled,
             defaultLeadMinutes = state.preferences.defaultLeadMinutes,
+            footballDetails = state.selectedEventDetails,
+            isLoadingDetails = state.isLoadingEventDetails,
             onDismiss = { viewModel.openEventSheet(null) },
             onScheduleAlert = { lead ->
                 ensureNotificationPermission()

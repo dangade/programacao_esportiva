@@ -13,6 +13,7 @@ import br.com.esportesnatv.data.remote.OndeAssistirDataSource
 import br.com.esportesnatv.data.remote.SampleScheduleSeed
 import br.com.esportesnatv.data.remote.ScoreMatcher
 import br.com.esportesnatv.data.remote.Scores365DataSource
+import br.com.esportesnatv.domain.model.FootballMatchDetails
 import br.com.esportesnatv.domain.model.SocialAgendaPost
 import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.domain.model.SportEvent
@@ -65,6 +66,10 @@ class ScheduleRepository(
 
     suspend fun getEventById(eventId: String): SportEvent? {
         return eventDao.getEventById(eventId)?.toDomain()
+    }
+
+    suspend fun fetchFootballMatchDetails(event: SportEvent): FootballMatchDetails? {
+        return scores365DataSource.fetchFootballMatchDetails(event)
     }
 
     suspend fun refreshScheduleForDate(

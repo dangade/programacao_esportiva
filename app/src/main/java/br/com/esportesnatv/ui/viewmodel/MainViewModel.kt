@@ -10,11 +10,13 @@ import br.com.esportesnatv.data.local.ThemeMode
 import br.com.esportesnatv.data.local.UserPreferences
 import br.com.esportesnatv.domain.model.BroadcastType
 import br.com.esportesnatv.domain.model.EventStatus
+import br.com.esportesnatv.domain.model.FootballMatchDetails
 import br.com.esportesnatv.domain.model.SocialAgendaPost
 import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.domain.model.SportEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +97,8 @@ data class ScheduleUiState(
     val isLoadingSocial: Boolean = false,
     val socialError: String? = null,
     val selectedEventForSheet: SportEvent? = null,
+    val selectedEventDetails: FootballMatchDetails? = null,
+    val isLoadingEventDetails: Boolean = false,
     val nowMillis: Long = System.currentTimeMillis()
 )
 
@@ -124,6 +128,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val isLoadingSocial = MutableStateFlow(false)
     private val socialError = MutableStateFlow<String?>(null)
     private val selectedEventForSheet = MutableStateFlow<SportEvent?>(null)
+    private val selectedEventDetails = MutableStateFlow<FootballMatchDetails?>(null)
+    private val isLoadingEventDetails = MutableStateFlow(false)
+    private var eventDetailsJob: Job? = null
 
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages = _snackbarMessages.asSharedFlow()
@@ -160,14 +167,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ViewOptionsParams(searchOpen, collapsed, loading, error)
     }
 
+    private val sheetDetailsBundle = combine(
+        selectedEventForSheet,
+        selectedEventDetails,
+        isLoadingEventDetails
+    ) { ev, details, loading ->
+        SheetDetailsParams(ev, details, loading)
+    }
+
     private val socialBundle = combine(
         socialPosts,
         isLoadingSocial,
         socialError,
-        selectedEventForSheet,
+        sheetDetailsBundle,
         tickerFlow
-    ) { posts, loadingSocial, sError, sheetEvent, now ->
-        SocialAndClockParams(posts, loadingSocial, sError, sheetEvent, now)
+    ) { posts, loadingSocial, sError, sheetDetails, now ->
+        SocialAndClockParams(posts, loadingSocial, sError, sheetDetails, now)
     }
 
     private val persistenceBundle = combine(
@@ -397,7 +412,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             socialPosts = social.posts,
             isLoadingSocial = social.isLoadingSocial,
             socialError = social.socialError,
-            selectedEventForSheet = social.sheetEvent,
+            selectedEventForSheet = social.sheetDetails.sheetEvent,
+            selectedEventDetails = social.sheetDetails.details,
+            isLoadingEventDetails = social.sheetDetails.isLoading,
             nowMillis = now
         )
     }
@@ -600,14 +617,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openEventSheet(event: SportEvent?) {
+        eventDetailsJob?.cancel()
         selectedEventForSheet.value = event
+        selectedEventDetails.value = null
+        if (event != null && event.sport == SportCategory.FUTEBOL && event.isMatchup()) {
+            isLoadingEventDetails.value = true
+            eventDetailsJob = viewModelScope.launch {
+                val details = repo.fetchFootballMatchDetails(event)
+                if (selectedEventForSheet.value?.id == event.id) {
+                    selectedEventDetails.value = details
+                    isLoadingEventDetails.value = false
+                }
+            }
+        } else {
+            isLoadingEventDetails.value = false
+        }
     }
 
     fun openEventById(eventId: String) {
         viewModelScope.launch {
             val found = repo.getEventById(eventId)
             if (found != null) {
-                selectedEventForSheet.value = found
+                openEventSheet(found)
             }
         }
     }
@@ -632,11 +663,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val preferences: UserPreferences
     )
 
+    private data class SheetDetailsParams(
+        val sheetEvent: SportEvent?,
+        val details: FootballMatchDetails?,
+        val isLoading: Boolean
+    )
+
     private data class SocialAndClockParams(
         val posts: List<SocialAgendaPost>,
         val isLoadingSocial: Boolean,
         val socialError: String?,
-        val sheetEvent: SportEvent?,
+        val sheetDetails: SheetDetailsParams,
         val nowMillis: Long
     )
 }

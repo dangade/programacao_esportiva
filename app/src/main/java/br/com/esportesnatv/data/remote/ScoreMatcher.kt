@@ -164,6 +164,42 @@ object ScoreMatcher {
         return (hSim + aSim) / 2.0
     }
 
+    fun findBestScoreMatch(
+        event: SportEvent,
+        scores: List<ExternalMatchScore>
+    ): Pair<ExternalMatchScore, Boolean>? {
+        val homeRaw = event.homeTeam
+        val awayRaw = event.awayTeam
+        if (homeRaw.isNullOrBlank() || awayRaw.isNullOrBlank() || scores.isEmpty()) return null
+
+        val cleanHome = prepareTeam(trailingParensRegex.replace(homeRaw, "").trim())
+        val cleanAway = prepareTeam(trailingParensRegex.replace(awayRaw, "").trim())
+
+        var bestMatch: ExternalMatchScore? = null
+        var bestQuality = 0.0
+        var bestSwapped = false
+
+        for (raw in scores) {
+            if (raw.sport != event.sport) continue
+            val cand = PreparedScore(
+                raw = raw,
+                home = prepareTeam(raw.homeName),
+                homeShort = raw.homeShortName.takeIf { it.isNotBlank() }?.let(::prepareTeam),
+                away = prepareTeam(raw.awayName),
+                awayShort = raw.awayShortName.takeIf { it.isNotBlank() }?.let(::prepareTeam)
+            )
+            val directScore = pairSimilarity(cleanHome, cleanAway, cand)
+            val reverseScore = if (directScore < 0.99) pairSimilarity(cleanAway, cleanHome, cand) else 0.0
+            val quality = maxOf(directScore, reverseScore)
+            if (quality >= 0.70 && quality > bestQuality) {
+                bestQuality = quality
+                bestMatch = raw
+                bestSwapped = reverseScore > directScore
+            }
+        }
+        return bestMatch?.let { it to bestSwapped }
+    }
+
     internal fun teamSimilarity(aRaw: String, bRaw: String): Double {
         return preparedSimilarity(prepareTeam(aRaw), prepareTeam(bRaw))
     }

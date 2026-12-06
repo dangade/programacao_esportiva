@@ -3,7 +3,9 @@ package br.com.esportesnatv.ui.components
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,16 +15,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -40,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,7 +57,12 @@ import androidx.compose.ui.unit.sp
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
 import br.com.esportesnatv.domain.model.BrazilianClubFlags
 import br.com.esportesnatv.domain.model.BroadcastType
+import br.com.esportesnatv.domain.model.CompetitionStandings
+import br.com.esportesnatv.domain.model.FootballMatchDetails
+import br.com.esportesnatv.domain.model.MatchKeyEvent
+import br.com.esportesnatv.domain.model.MatchKeyEventType
 import br.com.esportesnatv.domain.model.NationalTeamFlags
+import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.domain.model.SportEvent
 import br.com.esportesnatv.ui.theme.LocalEsportesColors
 
@@ -60,6 +72,8 @@ fun EventDetailSheet(
     event: SportEvent,
     isAlertScheduled: Boolean,
     defaultLeadMinutes: Int,
+    footballDetails: FootballMatchDetails? = null,
+    isLoadingDetails: Boolean = false,
     onDismiss: () -> Unit,
     onScheduleAlert: (Int) -> Unit,
     onCancelAlert: () -> Unit
@@ -78,6 +92,7 @@ fun EventDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -117,6 +132,34 @@ fun EventDetailSheet(
                     DetailScoreCard(event = event)
                 } else {
                     DetailMatchupHeader(event = event)
+                }
+            }
+
+            // Lances importantes (gols e cartões vermelhos) para futebol em andamento ou encerrado
+            if (event.sport == SportCategory.FUTEBOL && event.isMatchup()) {
+                val keyEvents = footballDetails?.keyEvents.orEmpty()
+                if (isLoadingDetails) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            color = colors.brand,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Carregando lances e classificação...",
+                            color = colors.textMuted,
+                            fontSize = 12.sp
+                        )
+                    }
+                } else if (keyEvents.isNotEmpty()) {
+                    FootballKeyEventsSection(
+                        homeTeam = event.homeTeam.orEmpty(),
+                        awayTeam = event.awayTeam.orEmpty(),
+                        events = keyEvents
+                    )
                 }
             }
 
@@ -191,6 +234,13 @@ fun EventDetailSheet(
                         }
                     }
                 }
+            }
+
+            // Classificação do campeonato (destacando os times do jogo)
+            val standings = footballDetails?.standings
+            if (event.sport == SportCategory.FUTEBOL && standings != null && standings.rows.isNotEmpty()) {
+                HorizontalDivider(color = colors.line)
+                FootballStandingsSection(standings = standings)
             }
 
             HorizontalDivider(color = colors.line)
@@ -311,7 +361,7 @@ fun EventDetailSheet(
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.OpenInNew,
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                             contentDescription = "Abrir fonte",
                             modifier = Modifier.size(18.dp)
                         )
@@ -320,6 +370,201 @@ fun EventDetailSheet(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun FootballKeyEventsSection(
+    homeTeam: String,
+    awayTeam: String,
+    events: List<MatchKeyEvent>
+) {
+    val colors = LocalEsportesColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Principais lances",
+            color = colors.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.line),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                events.forEachIndexed { index, item ->
+                    if (index > 0) {
+                        HorizontalDivider(color = colors.line.copy(alpha = 0.5f))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = item.minuteDisplay.ifBlank { "•" },
+                            color = colors.brandStrong,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.width(38.dp)
+                        )
+                        if (item.type == MatchKeyEventType.RED_CARD) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 10.dp, height = 14.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(colors.liveRed)
+                            )
+                        } else {
+                            Text(text = "⚽", fontSize = 12.sp)
+                        }
+                        val suffix = when (item.type) {
+                            MatchKeyEventType.PENALTY_GOAL -> " (P)"
+                            MatchKeyEventType.OWN_GOAL -> " (GC)"
+                            else -> ""
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${item.playerName}$suffix",
+                                color = colors.textPrimary,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (item.isHomeTeam) homeTeam else awayTeam,
+                                color = colors.textMuted,
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FootballStandingsSection(standings: CompetitionStandings) {
+    val colors = LocalEsportesColors.current
+    val headerTitle = buildString {
+        append("Classificação")
+        if (standings.competitionName.isNotBlank()) {
+            append(" • ")
+            append(standings.competitionName)
+        }
+        if (!standings.groupName.isNullOrBlank()) {
+            append(" (")
+            append(standings.groupName)
+            append(")")
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = headerTitle,
+            color = colors.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = colors.surfaceElevated,
+            border = BorderStroke(1.dp, colors.line),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Cabeçalho da tabela
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surface.copy(alpha = 0.6f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text("#", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp))
+                    Text("Time", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("P", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))
+                    Text("J", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
+                    Text("V", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
+                    Text("SG", color = colors.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, modifier = Modifier.width(30.dp))
+                }
+
+                standings.rows.forEachIndexed { idx, row ->
+                    if (idx > 0) {
+                        HorizontalDivider(color = colors.line.copy(alpha = 0.35f))
+                    }
+                    val rowBg = if (row.isHighlighted) colors.brand.copy(alpha = 0.16f) else Color.Transparent
+                    val nameWeight = if (row.isHighlighted) FontWeight.ExtraBold else FontWeight.Medium
+                    val posColor = if (row.isHighlighted) colors.brandStrong else colors.textMuted
+                    val gdText = if (row.goalDiff > 0) "+${row.goalDiff}" else row.goalDiff.toString()
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(rowBg)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "${row.position}",
+                            color = posColor,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(24.dp)
+                        )
+                        Text(
+                            text = row.teamName,
+                            color = if (row.isHighlighted) colors.brandStrong else colors.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = nameWeight,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "${row.points}",
+                            color = colors.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(26.dp)
+                        )
+                        Text(
+                            text = "${row.played}",
+                            color = colors.textMuted,
+                            fontSize = 11.5.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(24.dp)
+                        )
+                        Text(
+                            text = "${row.won}",
+                            color = colors.textMuted,
+                            fontSize = 11.5.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(24.dp)
+                        )
+                        Text(
+                            text = gdText,
+                            color = colors.textMuted,
+                            fontSize = 11.5.sp,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(30.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
