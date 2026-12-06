@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r011 — 2026-12-05 21:52
+- **Arquivo:** `Programação Esportiva-v1.0.0-r011.apk`
+- **SHA-256:** `a863d0fbce9f1595ba6fcb80ff0fa897bad697d4eb7b8aa33009393e485ffb36`
+- **Mudanças:**
+  - Tenis: removida busca na Wikipedia; fotos de tenistas femininas via wtatennis.com e masculinos/fallback via 365Scores com recorte focado no rosto
+
 ## v1.0.0-r010 — 2026-12-05 21:34
 - **Arquivo:** `Programação Esportiva-v1.0.0-r010.apk`
 - **SHA-256:** `a39c49465088f42949d3a3ea22f0ca8c5843f1282f1f730cb1b2d38e9f207c5b`

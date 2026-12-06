@@ -167,6 +167,29 @@ class FutebolNaTvAndPrefsTest {
             "https://assets.football-logos.cc/logos/england/256x256/chelsea.c111883f.png",
             FootballLogosDataSource.resolveLogoUrl("Chelsea", flCatalog)
         )
+
+        val wtaJson = """
+            {"content":[{"id":318176,"fullName":"Beatriz Haddad Maia"}]}
+        """.trimIndent()
+        val wtaPlayer = AthletePhotoDataSource.parseWtaSearchPlayer(wtaJson, "Beatriz Haddad Maia")
+        assertEquals(318176, wtaPlayer?.id)
+        assertEquals("beatriz-haddad-maia", wtaPlayer?.slug)
+
+        val wtaHtml = """
+            <img src="https://photoresources.wtatennis.com/photo-resources/2026/04/08/f6964952/Haddad-Maia-Torso_318176.png?width=790&height=740" />
+        """.trimIndent()
+        assertEquals(
+            "https://photoresources.wtatennis.com/photo-resources/2026/04/08/f6964952/Haddad-Maia-Torso_318176.png?width=160&height=160",
+            AthletePhotoDataSource.extractWtaHeadshotUrl(wtaHtml, 318176)
+        )
+
+        val s365TennisJson = """
+            {"competitors":[{"id":72178,"sportId":3,"name":"João Fonseca","imageVersion":7}]}
+        """.trimIndent()
+        assertEquals(
+            "https://imagecache.365scores.com/image/upload/f_png,w_128,h_128,c_limit,q_auto:eco,dpr_2,d_Competitors:default1.png/v7/Competitors/72178",
+            AthletePhotoDataSource.extractScores365TennisHeadshotUrl(s365TennisJson, "João Fonseca")
+        )
     }
 
     @Test

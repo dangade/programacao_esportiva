@@ -345,6 +345,7 @@ private fun TeamBadge(
                     model = logoUrl,
                     contentDescription = teamName,
                     contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
                     onError = { onImageError() },
                     modifier = Modifier.fillMaxSize()
                 )
