@@ -57,7 +57,7 @@ Centralizar em um único aplicativo Android a programação esportiva completa e
 
 ### Opção 1 — Instalar via APK (Android)
 
-1. Baixe a versão mais recente em [Releases no GitHub](https://github.com/dangade/programacao_esportiva/releases) ou utilize o arquivo `Programação Esportiva.apk` na raiz do projeto, transferindo-o para o celular ou instalando via `adb`:
+1. **[Baixar APK mais recente diretamente (`Programacao.Esportiva.apk`)](https://github.com/dangade/programacao_esportiva/releases/latest/download/Programacao.Esportiva.apk)** — ou escolha uma revisão em [Releases no GitHub](https://github.com/dangade/programacao_esportiva/releases), ou utilize o arquivo `Programação Esportiva.apk` na raiz do projeto transferindo para o celular ou instalando via `adb`:
    ```bash
    adb install "Programação Esportiva.apk"
    ```
