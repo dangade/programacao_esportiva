@@ -57,6 +57,9 @@ object FutebolNaTvParser {
                 rawAwayScore.all { it.isDigit() }
 
             val isWomen = detectWomen("$headText $homeName $awayName")
+            val startEpochMillis = article.attr("data-ts").trim().toLongOrNull()
+                ?.takeIf { it > 0L }
+                ?.times(1000L)
 
             results.add(
                 ExternalMatchScore(
@@ -72,7 +75,9 @@ object FutebolNaTvParser {
                     statusText = statusText,
                     homeLogoUrl = homeLogo,
                     awayLogoUrl = awayLogo,
-                    isWomen = isWomen
+                    isWomen = isWomen,
+                    startEpochMillis = startEpochMillis,
+                    competitionName = headText
                 )
             )
         }

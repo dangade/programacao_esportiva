@@ -13,6 +13,8 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+import java.time.OffsetDateTime
+
 data class ExternalMatchScore(
     val sport: SportCategory,
     val homeName: String,
@@ -30,7 +32,9 @@ data class ExternalMatchScore(
     val gameId: Int? = null,
     val competitionId: Int? = null,
     val homeCompetitorId: Int? = null,
-    val awayCompetitorId: Int? = null
+    val awayCompetitorId: Int? = null,
+    val startEpochMillis: Long? = null,
+    val competitionName: String = ""
 )
 
 object Scores365Parser {
@@ -79,8 +83,12 @@ object Scores365Parser {
 
             val homeGender = homeObj["gender"]?.jsonPrimitive?.intOrNull
             val awayGender = awayObj["gender"]?.jsonPrimitive?.intOrNull
+            val competitionName = game["competitionDisplayName"]?.jsonPrimitive?.content?.trim().orEmpty()
+            val startEpochMillis = game["startTime"]?.jsonPrimitive?.content?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { raw -> runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull() }
             val isWomen = homeGender == 2 || awayGender == 2 ||
-                FutebolNaTvParser.detectWomen("$homeName $awayName")
+                FutebolNaTvParser.detectWomen("$competitionName $homeName $awayName")
 
             ExternalMatchScore(
                 sport = sport,
@@ -99,7 +107,9 @@ object Scores365Parser {
                 gameId = game["id"]?.jsonPrimitive?.intOrNull,
                 competitionId = game["competitionId"]?.jsonPrimitive?.intOrNull,
                 homeCompetitorId = homeObj["id"]?.jsonPrimitive?.intOrNull,
-                awayCompetitorId = awayObj["id"]?.jsonPrimitive?.intOrNull
+                awayCompetitorId = awayObj["id"]?.jsonPrimitive?.intOrNull,
+                startEpochMillis = startEpochMillis,
+                competitionName = competitionName
             )
         }
     }

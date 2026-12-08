@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r018 — 2026-12-08 15:31
+- **Arquivo:** `Programação Esportiva-v1.0.0-r018.apk`
+- **SHA-256:** `5335f91bc790728fa94757fb9c6ac99c7463109d7201e176ad965c625d2303ab`
+- **Mudanças:**
+  - Corrigido cruzamento de placares (ScoreMatcher): validacao de horario (tolerancia de 90 min), separacao de categorias de base/times B (Sub-19/Youth League vs profissional) e separacao de genero (feminino vs masculino), evitando que jogos futuros sejam marcados como encerrados.
+
 ## v1.0.0-r017 — 2026-12-07 20:50
 - **Arquivo:** `Programação Esportiva-v1.0.0-r017.apk`
 - **SHA-256:** `2c1bbfbf7ce56bf9f20d79862db4ccbce4cdd8c4ded9b92b03b352bda9f094f4`

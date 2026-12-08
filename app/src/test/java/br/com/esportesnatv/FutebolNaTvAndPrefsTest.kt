@@ -3,9 +3,12 @@ package br.com.esportesnatv
 import br.com.esportesnatv.data.local.ScheduledAlertEntity
 import br.com.esportesnatv.data.local.UserPreferences
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
+import br.com.esportesnatv.data.remote.ExternalMatchScore
 import br.com.esportesnatv.data.remote.FootballLogosDataSource
 import br.com.esportesnatv.data.remote.FutebolNaTvParser
 import br.com.esportesnatv.data.remote.ScoreMatcher
+import br.com.esportesnatv.data.remote.Scores365Parser
+import org.junit.Assert.assertNull
 import br.com.esportesnatv.domain.model.BrazilianClubFlags
 import br.com.esportesnatv.domain.model.BroadcastChannel
 import br.com.esportesnatv.domain.model.BroadcastType
@@ -294,5 +297,122 @@ class FutebolNaTvAndPrefsTest {
             isFinishedConfirmed = true
         )
         assertTrue(alert.isEventFinished(startMillis + 105 * 60_000L, finishedEvent))
+    }
+
+    @Test
+    fun `does not apply Youth League finished score to senior Champions League match later in the day`() {
+        val s365Json = """
+            {
+              "games": [
+                {
+                  "id": 4829000,
+                  "sportId": 1,
+                  "competitionId": 572,
+                  "competitionDisplayName": "Uefa Youth League",
+                  "startTime": "2026-12-08T08:00:00-03:00",
+                  "statusGroup": 4,
+                  "shortStatusText": "Fim",
+                  "homeCompetitor": {"id": 1001, "name": "Barcelona Sub-19", "score": 1.0, "gender": 1},
+                  "awayCompetitor": {"id": 1002, "name": "Manchester City Sub-19", "score": 3.0, "gender": 1}
+                },
+                {
+                  "id": 4828405,
+                  "sportId": 1,
+                  "competitionId": 7,
+                  "competitionDisplayName": "Liga dos Campeões",
+                  "startTime": "2026-12-08T17:00:00-03:00",
+                  "statusGroup": 2,
+                  "shortStatusText": "Prog.",
+                  "homeCompetitor": {"id": 2001, "name": "FC Barcelona", "score": -1.0, "gender": 1},
+                  "awayCompetitor": {"id": 2002, "name": "Manchester City", "score": -1.0, "gender": 1}
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val scores = Scores365Parser.parseAllScores(s365Json)
+        assertEquals(2, scores.size)
+
+        val youthStartMillis = 1796727600000L // 2026-12-08T08:00:00-03:00
+        val seniorStartMillis = 1796760000000L // 2026-12-08T17:00:00-03:00
+
+        val youthEvent = SportEvent(
+            id = "youth1",
+            dateIso = "2026-12-08",
+            startEpochMillis = youthStartMillis,
+            timeDisplay = "08:00",
+            sport = SportCategory.FUTEBOL,
+            competition = "Youth League",
+            title = "Barcelona x Manchester City",
+            homeTeam = "Barcelona",
+            awayTeam = "Manchester City",
+            channels = listOf(BroadcastChannel("TNT", BroadcastType.TV_FECHADA))
+        )
+        val seniorEvent = SportEvent(
+            id = "senior1",
+            dateIso = "2026-12-08",
+            startEpochMillis = seniorStartMillis,
+            timeDisplay = "17:00",
+            sport = SportCategory.FUTEBOL,
+            competition = "Champions league",
+            title = "Barcelona x Manchester City",
+            homeTeam = "Barcelona",
+            awayTeam = "Manchester City",
+            channels = listOf(BroadcastChannel("SBT", BroadcastType.TV_ABERTA))
+        )
+
+        val enriched = ScoreMatcher.applyScores(listOf(youthEvent, seniorEvent), scores)
+
+        // Youth League recebe o placar final Sub-19
+        assertTrue(enriched[0].isFinishedConfirmed)
+        assertEquals("1", enriched[0].homeScore)
+        assertEquals("3", enriched[0].awayScore)
+
+        // Champions League das 17h NÃO recebe o placar do Sub-19 e continua agendada
+        assertFalse(enriched[1].isFinishedConfirmed)
+        assertFalse(enriched[1].isLiveConfirmed)
+        assertNull(enriched[1].homeScore)
+        assertNull(enriched[1].awayScore)
+
+        // Detalhes do jogo profissional escolhem o gameId da Champions League (4828405), não o Sub-19
+        val bestSenior = ScoreMatcher.findBestScoreMatch(seniorEvent, scores)
+        assertEquals(4828405, bestSenior?.first?.gameId)
+    }
+
+    @Test
+    fun `prevents women and men score cross-matching`() {
+        val baseStart = 1796756400000L
+        val womenEvent = SportEvent(
+            id = "w1",
+            dateIso = "2026-12-08",
+            startEpochMillis = baseStart,
+            timeDisplay = "16:00",
+            sport = SportCategory.FUTEBOL,
+            competition = "Brasileirão Feminino",
+            title = "Flamengo x Palmeiras",
+            homeTeam = "Flamengo",
+            awayTeam = "Palmeiras",
+            channels = listOf(BroadcastChannel("SporTV", BroadcastType.TV_FECHADA)),
+            isWomen = true
+        )
+        val menScore = ExternalMatchScore(
+            sport = SportCategory.FUTEBOL,
+            homeName = "Flamengo",
+            homeShortName = "",
+            awayName = "Palmeiras",
+            awayShortName = "",
+            homeScore = "2",
+            awayScore = "0",
+            isFinished = true,
+            isLive = false,
+            statusText = "FIM",
+            isWomen = false,
+            startEpochMillis = baseStart,
+            competitionName = "Brasileirão Série A"
+        )
+
+        val enriched = ScoreMatcher.applyScores(listOf(womenEvent), listOf(menScore))
+        assertFalse(enriched[0].isFinishedConfirmed)
+        assertNull(enriched[0].homeScore)
     }
 }
