@@ -22,9 +22,19 @@ class BootCompletedReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val now = System.currentTimeMillis()
                 val scheduler = AlarmScheduler(context)
-                val dao = AppDatabase.getInstance(context).scheduledAlertDao()
-                val futureAlerts = dao.getPendingFutureAlerts(System.currentTimeMillis())
+                val db = AppDatabase.getInstance(context)
+                val dao = db.scheduledAlertDao()
+                val eventDao = db.sportEventDao()
+                for (alert in dao.getAllAlerts()) {
+                    val ev = eventDao.getEventById(alert.eventId)?.toDomain()
+                    if (alert.isEventFinished(now, ev)) {
+                        scheduler.cancel(alert.eventId)
+                        dao.deleteByEventId(alert.eventId)
+                    }
+                }
+                val futureAlerts = dao.getPendingFutureAlerts(now)
                 for (alert in futureAlerts) {
                     scheduler.schedule(alert)
                 }

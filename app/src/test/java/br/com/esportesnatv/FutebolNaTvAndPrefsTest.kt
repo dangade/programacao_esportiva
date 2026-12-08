@@ -1,5 +1,6 @@
 package br.com.esportesnatv
 
+import br.com.esportesnatv.data.local.ScheduledAlertEntity
 import br.com.esportesnatv.data.local.UserPreferences
 import br.com.esportesnatv.data.remote.AthletePhotoDataSource
 import br.com.esportesnatv.data.remote.FootballLogosDataSource
@@ -213,5 +214,85 @@ class FutebolNaTvAndPrefsTest {
         assertFalse(prefs.isChannelEnabled(BroadcastChannel("Premiere", BroadcastType.TV_FECHADA)))
         assertTrue(prefs.isChannelEnabled(BroadcastChannel("Disney+ Premium", BroadcastType.STREAMING)))
         assertFalse(prefs.isChannelEnabled(BroadcastChannel("Prime Video", BroadcastType.STREAMING)))
+    }
+
+    @Test
+    fun `parses full yesterday events with channels and scores from FutebolnaTV HTML`() {
+        val html = """
+            <article class="match" data-ts="1796583600" data-status="final">
+              <a href="/aovivo/gremio-x-palmeiras.html" class="m-link"></a>
+              <div class="m-head"><p><b>Copa Do Brasil</b> - Final</p></div>
+              <div class="m-body">
+                <div class="m-time"><strong>16:00</strong> <small>FIM</small></div>
+                <div class="m-teams">
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/gremio.png" class="m-crest"><span class="m-name">Grêmio</span><span class="m-score">1</span></div>
+                  <div class="m-team"><img src="https://static.futebolnatv.com.br/palmeiras.png" class="m-crest"><span class="m-name">Palmeiras</span><span class="m-score">2</span></div>
+                </div>
+              </div>
+              <div class="m-channels">
+                <span><b>GLOBO</b></span>
+                <span><b>SPORTV</b></span>
+                <span><b>PREMIERE FC</b></span>
+                <span><b>GE TV</b></span>
+                <span><b>PRIME VIDEO</b></span>
+              </div>
+            </article>
+        """.trimIndent()
+
+        val events = FutebolNaTvParser.parseEventsForDate(html, "2026-12-06")
+        assertEquals(1, events.size)
+        val ev = events[0]
+        assertEquals("2026-12-06", ev.dateIso)
+        assertEquals("16:00", ev.timeDisplay)
+        assertEquals("Copa Do Brasil - Final", ev.competition)
+        assertEquals("Grêmio", ev.homeTeam)
+        assertEquals("Palmeiras", ev.awayTeam)
+        assertEquals("1", ev.homeScore)
+        assertEquals("2", ev.awayScore)
+        assertEquals("FIM", ev.matchStatusText)
+        assertTrue(ev.isFinishedConfirmed)
+        assertEquals(
+            listOf("Globo", "SporTV", "Premiere", "Ge TV", "Prime Video"),
+            ev.channels.map { it.name }
+        )
+        assertEquals("https://www.futebolnatv.com.br/aovivo/gremio-x-palmeiras.html", ev.detailsUrl)
+    }
+
+    @Test
+    fun `detects finished alerts by confirmed status or estimated sport duration`() {
+        val startMillis = 1_700_000_000_000L
+        val alert = ScheduledAlertEntity(
+            eventId = "ev1",
+            title = "Brasileirão: Flamengo x Palmeiras",
+            competition = "Brasileirão",
+            sportName = SportCategory.FUTEBOL.name,
+            timeDisplay = "16:00",
+            dateIso = "2026-12-07",
+            channelsSummary = "Globo",
+            youtubeUrl = null,
+            startEpochMillis = startMillis,
+            leadMinutes = 15,
+            triggerEpochMillis = startMillis - 15 * 60_000L
+        )
+
+        // Antes do início e durante a partida (120 min): ativo
+        assertFalse(alert.isEventFinished(startMillis - 60_000L))
+        assertFalse(alert.isEventFinished(startMillis + 90 * 60_000L))
+        // Após a duração estimada (120 min + 1 ms): encerrado
+        assertTrue(alert.isEventFinished(startMillis + 120 * 60_000L + 1L))
+
+        // Encerramento confirmado antes da duração estimada (ex.: placar FIM aos 105 min)
+        val finishedEvent = SportEvent(
+            id = "ev1",
+            dateIso = "2026-12-07",
+            startEpochMillis = startMillis,
+            timeDisplay = "16:00",
+            sport = SportCategory.FUTEBOL,
+            competition = "Brasileirão",
+            title = "Flamengo x Palmeiras",
+            channels = listOf(BroadcastChannel("Globo", BroadcastType.TV_ABERTA)),
+            isFinishedConfirmed = true
+        )
+        assertTrue(alert.isEventFinished(startMillis + 105 * 60_000L, finishedEvent))
     }
 }

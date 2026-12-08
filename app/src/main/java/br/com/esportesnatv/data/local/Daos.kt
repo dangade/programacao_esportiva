@@ -44,6 +44,9 @@ interface ScheduledAlertDao {
     @Query("SELECT * FROM scheduled_alerts ORDER BY startEpochMillis ASC")
     fun observeAllAlerts(): Flow<List<ScheduledAlertEntity>>
 
+    @Query("SELECT * FROM scheduled_alerts ORDER BY startEpochMillis ASC")
+    suspend fun getAllAlerts(): List<ScheduledAlertEntity>
+
     @Query("SELECT * FROM scheduled_alerts WHERE isFired = 0 AND triggerEpochMillis > :nowMillis ORDER BY triggerEpochMillis ASC")
     suspend fun getPendingFutureAlerts(nowMillis: Long): List<ScheduledAlertEntity>
 

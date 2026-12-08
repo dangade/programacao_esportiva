@@ -14,6 +14,10 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
+/**
+ * Worker periódico (WorkManager) que atualiza a agenda de hoje e amanhã
+ * em segundo plano para manter o cache offline e os horários de alertas sempre em dia.
+ */
 class DailySyncWorker(
     appContext: Context,
     params: WorkerParameters
@@ -33,6 +37,7 @@ class DailySyncWorker(
 
         val resToday = repo.refreshScheduleForDate(todayIso, force = true)
         repo.refreshScheduleForDate(tomorrowIso, force = false)
+        repo.pruneFinishedAlerts()
 
         return if (resToday.isSuccess) Result.success() else Result.retry()
     }

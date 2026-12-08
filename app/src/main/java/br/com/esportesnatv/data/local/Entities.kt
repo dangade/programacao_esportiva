@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import br.com.esportesnatv.domain.model.BroadcastChannel
+import br.com.esportesnatv.domain.model.EventStatus
 import br.com.esportesnatv.domain.model.SportCategory
 import br.com.esportesnatv.domain.model.SportEvent
 import kotlinx.serialization.encodeToString
@@ -113,7 +114,19 @@ data class ScheduledAlertEntity(
     val leadMinutes: Int,
     val triggerEpochMillis: Long,
     val isFired: Boolean = false
-)
+) {
+    fun estimatedEndEpochMillis(): Long {
+        val sport = SportCategory.fromKey(sportName)
+        return startEpochMillis + sport.estimatedDurationMinutes * 60_000L
+    }
+
+    fun isEventFinished(nowMillis: Long, event: SportEvent? = null): Boolean {
+        if (event != null) {
+            return event.eventStatus(nowMillis) == EventStatus.FINISHED
+        }
+        return nowMillis > estimatedEndEpochMillis()
+    }
+}
 
 @Entity(tableName = "pinned_groups")
 data class PinnedGroupEntity(

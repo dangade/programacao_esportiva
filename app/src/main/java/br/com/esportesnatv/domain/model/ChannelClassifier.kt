@@ -2,6 +2,10 @@ package br.com.esportesnatv.domain.model
 
 import java.text.Normalizer
 
+/**
+ * Normaliza nomes de emissoras e classifica cada canal entre
+ * TV Aberta, TV Fechada, YouTube BR ou Streaming.
+ */
 object ChannelClassifier {
 
     private val canonicalNames = mapOf(
@@ -35,9 +39,25 @@ object ChannelClassifier {
         "sbt" to "SBT",
         "record" to "Record",
         "premiere" to "Premiere",
+        "premiere fc" to "Premiere",
         "combate" to "Combate",
         "xsports" to "XSports",
         "sportynet" to "SportyNet",
+        "tnt" to "TNT",
+        "space" to "Space",
+        "nosso futebol" to "Nosso Futebol",
+        "tv cultura" to "TV Cultura",
+        "tv brasil" to "TV Brasil",
+        "redetv" to "RedeTV!",
+        "redetv!" to "RedeTV!",
+        "canal goat" to "Canal GOAT",
+        "prime video" to "Prime Video",
+        "amazon prime" to "Prime Video",
+        "paramount+" to "Paramount+",
+        "globoplay" to "Globoplay",
+        "max" to "Max",
+        "hbo max" to "Max",
+        "onefootball" to "Onefootball",
         "disney+" to "Disney+",
         "disney plus" to "Disney+",
         "disney+ padrao" to "Disney+",

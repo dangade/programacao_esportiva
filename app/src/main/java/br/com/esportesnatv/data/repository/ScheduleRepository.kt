@@ -8,11 +8,13 @@ import br.com.esportesnatv.data.remote.AthletePhotoDataSource
 import br.com.esportesnatv.data.remote.BlueskyAgendaDataSource
 import br.com.esportesnatv.data.remote.FootballLogosDataSource
 import br.com.esportesnatv.data.remote.FutebolNaTvDataSource
+import br.com.esportesnatv.data.remote.FutebolNaTvDayData
 import br.com.esportesnatv.data.remote.MeuGuiaSporTv3DataSource
 import br.com.esportesnatv.data.remote.OndeAssistirDataSource
 import br.com.esportesnatv.data.remote.SampleScheduleSeed
 import br.com.esportesnatv.data.remote.ScoreMatcher
 import br.com.esportesnatv.data.remote.Scores365DataSource
+import br.com.esportesnatv.domain.model.EventStatus
 import br.com.esportesnatv.domain.model.FootballMatchDetails
 import br.com.esportesnatv.domain.model.SocialAgendaPost
 import br.com.esportesnatv.domain.model.SportCategory
@@ -29,6 +31,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
+/**
+ * Repositório central da agenda esportiva (arquitetura local-first).
+ * Orquestra a coleta paralela nas fontes públicas, cruza placares, enriquece escudos/fotos,
+ * persiste no Room e sincroniza/limpa automaticamente os alertas agendados.
+ */
 class ScheduleRepository(
     private val database: AppDatabase,
     private val ondeAssistirDataSource: OndeAssistirDataSource,
@@ -78,21 +85,31 @@ class ScheduleRepository(
     ): Result<Boolean> = withContext(Dispatchers.Default) {
         val now = System.currentTimeMillis()
         val existing = eventDao.getEventsForDate(dateIso)
+        val existingRealEvents = existing.filter { it.source != "offline_seed" }.map { it.toDomain() }
         val lastUpdated = eventDao.getLastUpdatedMillis(dateIso) ?: 0L
-        val hasRealData = existing.any { it.source != "offline_seed" }
+        val hasRealData = existingRealEvents.isNotEmpty()
         val today = LocalDate.now(zone)
         val targetDate = runCatching { LocalDate.parse(dateIso, isoFmt) }.getOrDefault(today)
         val isTodayOrPast = !targetDate.isAfter(today)
+        val isPastDate = targetDate.isBefore(today)
 
-        // Cache menor para hoje (3 min) para atualizar placares rapidamente; 20 min para datas futuras
+        // Cache menor para hoje (3 min) para atualizar placares rapidamente; 20 min para demais datas
         val cacheTtlMillis = if (targetDate == today) 3 * 60_000L else 20 * 60_000L
         if (!force && hasRealData && (now - lastUpdated) < cacheTtlMillis) {
+            pruneFinishedAlerts(now)
             return@withContext Result.success(false)
         }
 
         coroutineScope {
-            val primaryDeferred = async { ondeAssistirDataSource.fetchScheduleForDate(dateIso) }
-            val futebolNaTvDeferred = async { futebolNaTvDataSource.fetchMatchesForDate(dateIso) }
+            // ondeassistir.net.br não mantém histórico de datas passadas (retorna os jogos de hoje)
+            val primaryDeferred = async {
+                if (isPastDate) {
+                    Result.success(emptyList())
+                } else {
+                    ondeAssistirDataSource.fetchScheduleForDate(dateIso)
+                }
+            }
+            val futebolNaTvDeferred = async { futebolNaTvDataSource.fetchDayDataForDate(dateIso) }
             val sportv3Deferred = async { meuGuiaSporTv3DataSource.fetchLiveScheduleForDate(dateIso) }
             val scoresDeferred = async {
                 if (isTodayOrPast) {
@@ -103,55 +120,58 @@ class ScheduleRepository(
             }
 
             val primaryResult = primaryDeferred.await()
-            val futebolNaTvScores = futebolNaTvDeferred.await().getOrDefault(emptyList())
+            val futebolNaTvDay = futebolNaTvDeferred.await().getOrDefault(FutebolNaTvDayData())
             val sportv3Events = sportv3Deferred.await().getOrDefault(emptyList())
+                .filter { it.dateIso == dateIso }
             val scores365 = scoresDeferred.await().getOrDefault(emptyList())
-            val combinedScores = futebolNaTvScores + scores365
+            val combinedScores = futebolNaTvDay.scores + scores365
 
-            primaryResult.fold(
-                onSuccess = { primaryEvents ->
-                    val merged = mergeEventsWithSportv3(primaryEvents, sportv3Events)
-                    val withScores = ScoreMatcher.applyScores(merged, combinedScores)
-                    val withFootballLogos = footballLogosDataSource.enrichFootballLogos(withScores)
-                    val enriched = athletePhotoDataSource.enrichIndividualAthletes(withFootballLogos)
+            val primaryForDate = primaryResult.getOrDefault(emptyList())
+                .filter { it.dateIso == dateIso }
 
-                    if (enriched.isNotEmpty()) {
-                        val entities = enriched.map { SportEventEntity.fromDomain(it, now) }
-                        eventDao.replaceEventsForDate(dateIso, entities)
-                        syncActiveAlertsWithNewSchedule(enriched)
-                        Result.success(true)
-                    } else {
-                        if (existing.isEmpty()) {
-                            val seed = SampleScheduleSeed.forDate(dateIso)
-                            eventDao.replaceEventsForDate(
-                                dateIso,
-                                seed.map { SportEventEntity.fromDomain(it, now) }
-                            )
-                        }
-                        Result.success(false)
-                    }
-                },
-                onFailure = { error ->
-                    // Se o primário falhou mas SporTV 3 respondeu, salvamos SporTV 3 + placares; senão fallback offline
-                    if (sportv3Events.isNotEmpty()) {
-                        val withScores = ScoreMatcher.applyScores(sportv3Events, combinedScores)
-                        eventDao.replaceEventsForDate(
-                            dateIso,
-                            withScores.map { SportEventEntity.fromDomain(it, now) }
-                        )
-                        Result.success(true)
-                    } else {
-                        if (existing.isEmpty()) {
-                            val seed = SampleScheduleSeed.forDate(dateIso)
-                            eventDao.replaceEventsForDate(
-                                dateIso,
-                                seed.map { SportEventEntity.fromDomain(it, now) }
-                            )
-                        }
-                        Result.failure(error)
-                    }
+            // Monta base real do dia:
+            // - Datas de hoje/futuras: OndeAssistir + SporTV 3 (fallback: FutebolNaTV / cache existente)
+            // - Datas passadas (ONTEM): preserva eventos já salvos do dia anterior + complementa com FutebolNaTV (/jogos-ontem/) e SporTV 3
+            val baseEvents = when {
+                primaryForDate.isNotEmpty() -> {
+                    mergeEventsWithSportv3(primaryForDate, sportv3Events)
                 }
-            )
+                existingRealEvents.isNotEmpty() -> {
+                    val withSp3 = mergeEventsWithSportv3(existingRealEvents, sportv3Events)
+                    mergeMissingEvents(withSp3, futebolNaTvDay.events)
+                }
+                futebolNaTvDay.events.isNotEmpty() || sportv3Events.isNotEmpty() -> {
+                    mergeEventsWithSportv3(futebolNaTvDay.events, sportv3Events)
+                }
+                else -> emptyList()
+            }
+
+            if (baseEvents.isNotEmpty()) {
+                val withScores = ScoreMatcher.applyScores(baseEvents, combinedScores)
+                val withFootballLogos = footballLogosDataSource.enrichFootballLogos(withScores)
+                val enriched = athletePhotoDataSource.enrichIndividualAthletes(withFootballLogos)
+                    .filter { it.dateIso == dateIso }
+
+                val entities = enriched.map { SportEventEntity.fromDomain(it, now) }
+                eventDao.replaceEventsForDate(dateIso, entities)
+                syncActiveAlertsWithNewSchedule(enriched, now)
+                Result.success(true)
+            } else {
+                pruneFinishedAlerts(now)
+                if (existing.isEmpty() && !isPastDate) {
+                    val seed = SampleScheduleSeed.forDate(dateIso)
+                    eventDao.replaceEventsForDate(
+                        dateIso,
+                        seed.map { SportEventEntity.fromDomain(it, now) }
+                    )
+                }
+                val failure = primaryResult.exceptionOrNull()
+                if (failure != null && !isPastDate) {
+                    Result.failure(failure)
+                } else {
+                    Result.success(false)
+                }
+            }
         }
     }
 
@@ -192,6 +212,46 @@ class ScheduleRepository(
         return (mutablePrimary + extras)
             .distinctBy { it.id }
             .sortedWith(compareBy<SportEvent> { it.startEpochMillis }.thenBy { it.sport.ordinal })
+    }
+
+    internal fun mergeMissingEvents(
+        baseEvents: List<SportEvent>,
+        candidateEvents: List<SportEvent>
+    ): List<SportEvent> {
+        if (candidateEvents.isEmpty()) return baseEvents
+        if (baseEvents.isEmpty()) return candidateEvents
+
+        val result = baseEvents.toMutableList()
+        for (cand in candidateEvents) {
+            val alreadyExists = result.any { existing ->
+                existing.id == cand.id || (
+                    existing.sport == cand.sport &&
+                        abs(existing.startEpochMillis - cand.startEpochMillis) <= 60 * 60_000L &&
+                        matchupsOverlap(existing, cand)
+                    )
+            }
+            if (!alreadyExists) {
+                result.add(cand)
+            }
+        }
+        return result
+            .distinctBy { it.id }
+            .sortedWith(compareBy<SportEvent> { it.startEpochMillis }.thenBy { it.sport.ordinal })
+    }
+
+    private fun matchupsOverlap(a: SportEvent, b: SportEvent): Boolean {
+        if (a.isMatchup() && b.isMatchup()) {
+            val h1 = a.homeTeam.orEmpty()
+            val a1 = a.awayTeam.orEmpty()
+            val h2 = b.homeTeam.orEmpty()
+            val a2 = b.awayTeam.orEmpty()
+            val direct = ScoreMatcher.teamSimilarity(h1, h2) >= 0.75 &&
+                ScoreMatcher.teamSimilarity(a1, a2) >= 0.75
+            val reverse = ScoreMatcher.teamSimilarity(h1, a2) >= 0.75 &&
+                ScoreMatcher.teamSimilarity(a1, h2) >= 0.75
+            return direct || reverse
+        }
+        return titlesOverlap(a, b)
     }
 
     private fun titlesOverlap(a: SportEvent, b: SportEvent): Boolean {
@@ -254,6 +314,24 @@ class ScheduleRepository(
         }
     }
 
+    /**
+     * Remove automaticamente dos alertas (e cancela no AlarmManager) todos os eventos
+     * já encerrados — seja por confirmação de placar final (`FIM`) ou pelo término da duração estimada.
+     */
+    suspend fun pruneFinishedAlerts(nowMillis: Long = System.currentTimeMillis()): Int {
+        val allAlerts = alertDao.getAllAlerts()
+        var removedCount = 0
+        for (alert in allAlerts) {
+            val event = eventDao.getEventById(alert.eventId)?.toDomain()
+            if (alert.isEventFinished(nowMillis, event)) {
+                alarmScheduler.cancel(alert.eventId)
+                alertDao.deleteByEventId(alert.eventId)
+                removedCount++
+            }
+        }
+        return removedCount
+    }
+
     suspend fun setGroupPinned(groupKey: String, displayName: String, pinned: Boolean) {
         if (pinned) {
             pinnedDao.insert(
@@ -268,11 +346,18 @@ class ScheduleRepository(
         }
     }
 
-    private suspend fun syncActiveAlertsWithNewSchedule(events: List<SportEvent>) {
-        val now = System.currentTimeMillis()
-        alertDao.deleteOldAlerts(now - 24 * 3600_000L)
+    private suspend fun syncActiveAlertsWithNewSchedule(
+        events: List<SportEvent>,
+        now: Long = System.currentTimeMillis()
+    ) {
+        pruneFinishedAlerts(now)
         for (event in events) {
             val alert = alertDao.getAlertByEventId(event.id) ?: continue
+            if (event.eventStatus(now) == EventStatus.FINISHED) {
+                alarmScheduler.cancel(event.id)
+                alertDao.deleteByEventId(event.id)
+                continue
+            }
             if (!alert.isFired && event.startEpochMillis > now) {
                 val updatedChannels = event.channelsSummary()
                 val newTrigger = event.startEpochMillis - (alert.leadMinutes * 60_000L)

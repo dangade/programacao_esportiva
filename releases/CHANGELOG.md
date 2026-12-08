@@ -4,6 +4,12 @@ Histórico automático de revisões arquivadas do APK. A cópia mais recente fic
 
 ---
 
+## v1.0.0-r017 — 2026-12-07 20:50
+- **Arquivo:** `Programação Esportiva-v1.0.0-r017.apk`
+- **SHA-256:** `2c1bbfbf7ce56bf9f20d79862db4ccbce4cdd8c4ded9b92b03b352bda9f094f4`
+- **Mudanças:**
+  - Remocao automatica de alertas agendados apos o fim dos eventos; correcao da aba ONTEM preservando eventos em cache e carregando jogos de ontem do FutebolnaTV + 365Scores
+
 ## v1.0.0-r016 — 2026-12-06 11:10
 - **Arquivo:** `Programação Esportiva-v1.0.0-r016.apk`
 - **SHA-256:** `aade981f146f964c54f5d171cd1b7acf031c8f20de49d1b8887aeb6fd96ec337`

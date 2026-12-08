@@ -102,6 +102,11 @@ data class ScheduleUiState(
     val nowMillis: Long = System.currentTimeMillis()
 )
 
+/**
+ * ViewModel principal da aplicação.
+ * Combina os fluxos reativos do Room, DataStore e relógio em tempo real em [Dispatchers.Default]
+ * para produzir o [ScheduleUiState] consumido por todas as abas da interface.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -216,6 +221,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
+        viewModelScope.launch {
+            repo.pruneFinishedAlerts()
+            while (true) {
+                delay(30_000L)
+                repo.pruneFinishedAlerts()
+            }
+        }
         refreshCurrentTab(force = true)
         loadSocialAgenda()
     }
@@ -384,6 +396,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val allGroupKeys = groups.map { it.key }.toSet()
         val allCollapsed = allGroupKeys.isNotEmpty() && allGroupKeys.all { viewOpts.collapsedGroups.contains(it) }
 
+        val knownEventsById = (dayEvents + todayEvents).associateBy { it.id }
+        val activeAlerts = persist.alerts.filter { alert ->
+            !alert.isEventFinished(now, knownEventsById[alert.eventId])
+        }
+
         return ScheduleUiState(
             dateTabs = dateTabs,
             selectedDateTabId = filters.tabId,
@@ -405,8 +422,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             liveEvents = liveToday,
             youtubeLiveEvents = youtubeToday,
             todayChannels = sortedChannels,
-            alertEventIds = persist.alerts.map { it.eventId }.toSet(),
-            alerts = persist.alerts,
+            alertEventIds = activeAlerts.map { it.eventId }.toSet(),
+            alerts = activeAlerts,
             pinnedGroups = persist.pinnedGroups,
             preferences = prefs,
             socialPosts = social.posts,
@@ -526,6 +543,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleAlert(event: SportEvent, leadMinutes: Int? = null) {
         viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val alreadyActive = uiState.value.alertEventIds.contains(event.id)
+            if (!alreadyActive && event.eventStatus(now) == EventStatus.FINISHED) {
+                _snackbarMessages.tryEmit("Este evento já foi encerrado.")
+                return@launch
+            }
             val lead = leadMinutes ?: uiState.value.preferences.defaultLeadMinutes
             if (leadMinutes != null) {
                 repo.scheduleAlert(event, lead)
